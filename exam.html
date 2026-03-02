@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لوحة تحكم المعلم | نظام الاختبارات المتقدم</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dark-mode.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- XLSX لاستيراد/تصدير Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <meta name="csrf-token" content="">
+    <style>
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-item {
+            background: var(--surface-color);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        .stat-item i {
+            font-size: 32px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        .stat-item .number {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        .stat-item .label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        .exam-card {
+            border-right: 4px solid var(--primary-color);
+            transition: transform 0.2s;
+        }
+        .exam-card:hover {
+            transform: translateY(-5px);
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge.draft { background: #ff9800; color: white; }
+        .badge.published { background: #4caf50; color: white; }
+        .badge.archived { background: #9e9e9e; color: white; }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .modal.large .modal-content {
+            max-width: 900px;
+            width: 95%;
+        }
+        .question-item {
+            background: rgba(33,150,243,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+        }
+        .grade-input, .comment-input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .temp-question-list {
+            margin-top: 20px;
+            border-top: 2px dashed var(--border-color);
+            padding-top: 20px;
+        }
+        .temp-question-item {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        /* أنماط مشابهة لجوجل فورم */
+        .google-style-section {
+            background: var(--surface-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        .question-builder {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: var(--surface-color);
+        }
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .question-title-input {
+            flex: 2;
+            min-width: 200px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .question-type-select {
+            flex: 1;
+            min-width: 150px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .question-options {
+            margin-top: 15px;
+        }
+        .option-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .option-row input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .option-row input[type="radio"] {
+            width: 20px;
+            height: 20px;
+        }
+        .option-actions {
+            display: flex;
+            gap: 5px;
+        }
+        .add-option-btn {
+            background: none;
+            border: 1px dashed var(--primary-color);
+            color: var(--primary-color);
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .question-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .question-score {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .required-toggle {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .question-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .preview-area {
+            background: var(--background-color);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .import-export-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- الشريط الجانبي -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <h2 id="teacher-name">مرحباً أ.</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showSection('dashboard')"><i class="fas fa-tachometer-alt"></i><span data-i18n="dashboard">الرئيسية</span></a></li>
+                <li><a href="#" onclick="showSection('exams')"><i class="fas fa-file-alt"></i><span data-i18n="exams">الاختبارات</span></a></li>
+                <li><a href="#" onclick="showSection('create-exam')"><i class="fas fa-plus-circle"></i><span data-i18n="create_exam">إنشاء اختبار</span></a></li>
+                <li><a href="#" onclick="showSection('results')"><i class="fas fa-chart-line"></i><span data-i18n="results">النتائج</span></a></li>
+                <li><a href="#" onclick="showSection('questions-bank')"><i class="fas fa-database"></i><span>بنك الأسئلة</span></a></li>
+                <li><a href="#" onclick="showSection('resources')"><i class="fas fa-book"></i><span data-i18n="resources">الموارد</span></a></li>
+                <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span data-i18n="logout">تسجيل الخروج</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="main-content">
+            <div id="breadcrumb" class="breadcrumb"></div>
+
+            <!-- قسم الرئيسية -->
+            <section id="dashboard-section" class="section active">
+                <h2 data-i18n="dashboard">الرئيسية</h2>
+                <div class="quick-stats" id="quick-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-file-alt"></i>
+                        <div class="number" id="total-exams">0</div>
+                        <div class="label" data-i18n="total_exams">إجمالي الاختبارات</div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="number" id="published-exams">0</div>
+                        <div class="label" data-i18n="published_exams">منشورة</div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-users"></i>
+                        <div class="number" id="total-students">0</div>
+                        <div class="label" data-i18n="students">الطلاب</div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-clock"></i>
+                        <div class="number" id="pending-grading">0</div>
+                        <div class="label" data-i18n="pending_grading">في انتظار التصحيح</div>
+                    </div>
+                </div>
+                <div class="chart-container" style="height: 300px;" id="dashboard-chart"></div>
+                <div style="margin-top: 30px;">
+                    <h3>أحدث الاختبارات</h3>
+                    <div id="recent-exams" class="exams-list"></div>
+                </div>
+            </section>
+
+            <!-- قسم الاختبارات -->
+            <section id="exams-section" class="section">
+                <h2 data-i18n="my_exams">الاختبارات المنشأة</h2>
+                <div class="search-box">
+                    <input type="text" id="search-exams" placeholder="بحث..." onkeyup="filterExams()">
+                </div>
+                <div id="exams-list" class="exams-list"></div>
+            </section>
+
+            <!-- قسم إنشاء اختبار (بمميزات مشابهة لجوجل فورم) -->
+            <section id="create-exam-section" class="section">
+                <h2 data-i18n="create_exam">إنشاء اختبار جديد</h2>
+                
+                <!-- أزرار استيراد/تصدير -->
+                <div class="import-export-section">
+                    <button class="exam-btn secondary" onclick="importQuestionsFromCSV()"><i class="fas fa-file-import"></i> استيراد أسئلة (CSV)</button>
+                    <button class="exam-btn secondary" onclick="exportQuestionsToCSV()"><i class="fas fa-file-export"></i> تصدير الأسئلة (CSV)</button>
+                    <button class="exam-btn secondary" onclick="downloadTemplateCSV()"><i class="fas fa-download"></i> تحميل قالب CSV</button>
+                </div>
+                
+                <div class="google-style-section">
+                    <form id="create-exam-form" onsubmit="createExam(event)">
+                        <input type="hidden" name="csrf_token" value="">
+                        
+                        <!-- معلومات أساسية -->
+                        <div class="input-group">
+                            <label data-i18n="exam_title">عنوان الاختبار</label>
+                            <input type="text" id="exam-title" placeholder="مثل: اختبار منتصف الفصل" required>
+                        </div>
+                        <div class="input-group">
+                            <label data-i18n="exam_description">الوصف</label>
+                            <textarea id="exam-description" rows="3" placeholder="وصف موجز للاختبار"></textarea>
+                        </div>
+                        
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <div style="flex: 1;">
+                                <label data-i18n="exam_duration">المدة (بالدقائق)</label>
+                                <input type="number" id="exam-duration" min="1" value="60" required>
+                            </div>
+                            <div style="flex: 1;">
+                                <label data-i18n="exam_max_attempts">عدد المحاولات</label>
+                                <input type="number" id="exam-max-attempts" min="1" value="1" required>
+                            </div>
+                            <div style="flex: 1;">
+                                <label data-i18n="exam_passing_score">درجة النجاح (%)</label>
+                                <input type="number" id="exam-passing-score" min="0" max="100" value="50" required>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <div style="flex: 1;">
+                                <label data-i18n="college">الكلية</label>
+                                <select id="exam-college">
+                                    <option value="languages">كلية اللغات والترجمة</option>
+                                    <option value="computer">مركز الحاسوب</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label data-i18n="course">الدورة</label>
+                                <select id="exam-course">
+                                    <option value="">جميع الدورات</option>
+                                    <option value="Access">Access</option>
+                                    <option value="Basic">Basic</option>
+                                    <option value="A1.1">A1.1</option>
+                                    <option value="A1.2">A1.2</option>
+                                    <option value="A2.1">A2.1</option>
+                                    <option value="A2.2">A2.2</option>
+                                    <option value="B1.1">B1.1</option>
+                                    <option value="B1.2">B1.2</option>
+                                    <option value="B2.1">B2.1</option>
+                                    <option value="B2.2">B2.2</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <div style="flex: 1;">
+                                <label data-i18n="exam_start_date">تاريخ البدء</label>
+                                <input type="datetime-local" id="exam-start-date">
+                            </div>
+                            <div style="flex: 1;">
+                                <label data-i18n="exam_end_date">تاريخ الانتهاء</label>
+                                <input type="datetime-local" id="exam-end-date">
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label>
+                                <input type="checkbox" id="random-selection"> اختيار عشوائي للأسئلة
+                            </label>
+                            <div id="random-count-group" style="display:none; margin-top: 10px;">
+                                <label>عدد الأسئلة العشوائية</label>
+                                <input type="number" id="random-count" min="1" value="5">
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label>
+                                <input type="checkbox" id="shuffle-questions"> خلط الأسئلة
+                            </label>
+                        </div>
+
+                        <!-- بناء الأسئلة (مثل جوجل فورم) -->
+                        <h3>الأسئلة</h3>
+                        <div id="questions-container">
+                            <!-- ستضاف الأسئلة هنا ديناميكياً -->
+                        </div>
+                        
+                        <button type="button" class="exam-btn secondary" onclick="addNewQuestion()" style="margin-bottom: 20px;">
+                            <i class="fas fa-plus"></i> إضافة سؤال
+                        </button>
+
+                        <!-- أزرار الإجراءات -->
+                        <div style="display: flex; gap: 15px; justify-content: center; margin-top: 30px;">
+                            <button type="button" class="exam-btn secondary" onclick="previewExam()">
+                                <i class="fas fa-eye"></i> معاينة
+                            </button>
+                            <button type="submit" class="login-btn" data-i18n="create">
+                                <i class="fas fa-save"></i> إنشاء الاختبار
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- قسم النتائج -->
+            <section id="results-section" class="section">
+                <h2 data-i18n="exam_results">نتائج الاختبارات</h2>
+                <div class="search-box">
+                    <input type="text" id="search-results" placeholder="بحث..." onkeyup="filterResults()">
+                </div>
+                <div id="teacher-results-list" class="data-table"></div>
+            </section>
+
+            <!-- قسم بنك الأسئلة -->
+            <section id="questions-bank-section" class="section">
+                <h2>بنك الأسئلة</h2>
+                <div class="action-buttons" style="margin-bottom: 20px;">
+                    <button class="exam-btn primary" onclick="showAddQuestionModal()" data-i18n="add_question">إضافة سؤال جديد</button>
+                    <button class="exam-btn secondary" onclick="importQuestions()">استيراد من Excel</button>
+                    <button class="exam-btn secondary" onclick="exportQuestions()">تصدير إلى Excel</button>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-questions" placeholder="بحث في الأسئلة..." onkeyup="filterQuestions()">
+                </div>
+                <div id="questions-list" class="questions-list"></div>
+            </section>
+
+            <!-- قسم الموارد -->
+            <section id="resources-section" class="section">
+                <h2 data-i18n="resources">الموارد التعليمية</h2>
+                <button class="exam-btn primary" onclick="showAddResourceModal()">إضافة مورد</button>
+                <div class="search-box">
+                    <input type="text" id="search-resources" placeholder="بحث..." onkeyup="filterResourcesTeacher()">
+                </div>
+                <div id="resources-teacher-list" class="resources-grid"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- مودال إضافة سؤال (للبنك) -->
+    <div id="question-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('question-modal')">&times;</span>
+            <h3 data-i18n="add_question">إضافة سؤال جديد</h3>
+            <form id="add-question-form" onsubmit="addQuestion(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="exam">الاختبار المرتبط</label>
+                    <select id="question-exam-id" required></select>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="question_text">نص السؤال</label>
+                    <textarea id="question-text" required></textarea>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="media">وسائط (صورة/صوت/فيديو) - اختياري</label>
+                    <input type="file" id="question-media" accept="image/*,audio/*,video/*">
+                </div>
+                <div class="input-group">
+                    <label data-i18n="question_type">نوع السؤال</label>
+                    <select id="question-type" onchange="toggleQuestionOptions()">
+                        <option value="multiple_choice" data-i18n="multiple_choice">اختيار من متعدد</option>
+                        <option value="true_false" data-i18n="true_false">صح/خطأ</option>
+                        <option value="open" data-i18n="open">مقالي (نص)</option>
+                        <option value="file_upload" data-i18n="file_upload">رفع ملف</option>
+                    </select>
+                </div>
+                <div id="options-container" class="input-group">
+                    <label data-i18n="options">الخيارات (افصل بينها بفاصلة)</label>
+                    <input type="text" id="question-options" placeholder="خيار1, خيار2, خيار3">
+                </div>
+                <div class="input-group">
+                    <label data-i18n="correct_answer">الإجابة الصحيحة</label>
+                    <input type="text" id="question-correct" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="score">الدرجة</label>
+                    <input type="number" id="question-score" min="1" value="1" required>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="save">حفظ السؤال</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تعديل السؤال -->
+    <div id="edit-question-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('edit-question-modal')">&times;</span>
+            <h3>تعديل السؤال</h3>
+            <form id="edit-question-form" onsubmit="updateQuestion(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <input type="hidden" id="edit-question-id">
+                <div class="input-group">
+                    <label>الاختبار المرتبط</label>
+                    <select id="edit-question-exam-id" required></select>
+                </div>
+                <div class="input-group">
+                    <label>نص السؤال</label>
+                    <textarea id="edit-question-text" required rows="3"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>نوع السؤال</label>
+                    <select id="edit-question-type" onchange="toggleEditQuestionOptions()">
+                        <option value="multiple_choice">اختيار من متعدد</option>
+                        <option value="true_false">صح/خطأ</option>
+                        <option value="open">مقالي</option>
+                    </select>
+                </div>
+                <div id="edit-options-container" class="input-group">
+                    <label>الخيارات (مفصولة بفاصلة)</label>
+                    <input type="text" id="edit-question-options" placeholder="خيار1, خيار2, خيار3">
+                </div>
+                <div class="input-group">
+                    <label>الإجابة الصحيحة</label>
+                    <input type="text" id="edit-question-correct" required>
+                </div>
+                <div class="input-group">
+                    <label>الدرجة</label>
+                    <input type="number" id="edit-question-score" min="1" value="1" required>
+                </div>
+                <button type="submit" class="login-btn">حفظ التعديلات</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال إضافة مورد -->
+    <div id="resource-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('resource-modal')">&times;</span>
+            <h3>إضافة مورد جديد</h3>
+            <form id="add-resource-form" onsubmit="addResource(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label>العنوان</label>
+                    <input type="text" id="resource-title" required>
+                </div>
+                <div class="input-group">
+                    <label>الوصف</label>
+                    <textarea id="resource-description" rows="3"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>النوع</label>
+                    <select id="resource-type">
+                        <option value="pdf">PDF</option>
+                        <option value="video">فيديو</option>
+                        <option value="link">رابط</option>
+                        <option value="image">صورة</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>التصنيف</label>
+                    <input type="text" id="resource-category" placeholder="مثلاً: قواعد، مفردات">
+                </div>
+                <div class="input-group">
+                    <label>الكلية</label>
+                    <select id="resource-college">
+                        <option value="languages">كلية اللغات</option>
+                        <option value="computer">مركز الحاسوب</option>
+                        <option value="">عام</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>الدورة (اختياري)</label>
+                    <input type="text" id="resource-course">
+                </div>
+                <div class="input-group">
+                    <label>الوسوم (مفصولة بفواصل)</label>
+                    <input type="text" id="resource-tags" placeholder="tag1, tag2">
+                </div>
+                <div class="input-group">
+                    <label>الملف (إذا كان نوع ملف)</label>
+                    <input type="file" id="resource-file" accept=".pdf,.mp4,.jpg,.png">
+                </div>
+                <div class="input-group">
+                    <label>الرابط (إذا كان نوع رابط)</label>
+                    <input type="url" id="resource-url" placeholder="https://...">
+                </div>
+                <button type="submit" class="login-btn">إضافة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال عرض رابط الاختبار -->
+    <div id="link-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('link-modal')">&times;</span>
+            <h3>رابط الاختبار</h3>
+            <p id="exam-link-display" style="direction: ltr; text-align: left; word-break: break-all;"></p>
+            <button class="exam-btn primary" onclick="copyExamLink()">نسخ الرابط</button>
+        </div>
+    </div>
+
+    <!-- مودال تصحيح الأسئلة المفتوحة -->
+    <div id="grade-modal" class="modal large" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('grade-modal')">&times;</span>
+            <h3>تصحيح الأسئلة المقالية</h3>
+            <div id="grade-content" style="max-height: 70vh; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- مودال المعاينة -->
+    <div id="preview-modal" class="modal large" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('preview-modal')">&times;</span>
+            <h3>معاينة الاختبار</h3>
+            <div id="preview-content" style="max-height: 70vh; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- محدد اللغة والإشعارات والدعم -->
+    <div class="language-selector">
+        <select id="language-selector">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div id="notification-container"></div>
+    <div class="support-button" onclick="showSupportModal()">
+        <i class="fas fa-headset"></i>
+        <span id="notification-badge" class="notification-badge" style="display:none;">0</span>
+    </div>
+    <div id="support-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSupportModal()">&times;</span>
+            <h3 data-i18n="support">الدعم الفني</h3>
+            <form onsubmit="sendSupportMessage(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="subject">الموضوع</label>
+                    <input type="text" id="support-subject" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="message">الرسالة</label>
+                    <textarea id="support-message" rows="5" required></textarea>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="send">إرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/security.js"></script>
+    <script src="../js/database.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/exam.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script src="../js/admin.js"></script>
+    <script src="../js/performance.js"></script>
+    <script src="../js/analytics.js"></script>
+    <script src="../js/i18n.js"></script>
+    <script src="../js/notifications.js"></script>
+    <script src="../js/roles.js"></script>
+    <script src="../js/certificates.js"></script>
+    <script src="../js/adaptive.js"></script>
+    <script src="../js/groups.js"></script>
+    <script src="../js/peerReview.js"></script>
+    <script src="../js/oralExam.js"></script>
+    <script src="../js/resources.js"></script>
+    <script src="../js/smartNotifications.js"></script>
+    <script src="../js/autoBackup.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/seed.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        // متغيرات عامة
+        let currentTeacher = null;
+        let selectedExamId = null;
+        let allQuestions = [];
+        let examQuestions = []; // الأسئلة المراد إنشاؤها
+
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = security.getCSRFToken();
+            document.querySelectorAll('input[name="csrf_token"]').forEach(input => input.value = token);
+
+            if (!auth.currentUser) {
+                const isValid = await auth.validateSession();
+                if (!isValid || auth.currentUser?.type !== 'teacher') {
+                    window.location.href = '../index.html';
+                    return;
+                }
+            }
+
+            currentTeacher = auth.currentUser;
+            teacherSystem.setCurrentTeacher(currentTeacher);
+            document.getElementById('teacher-name').textContent = `${i18n.translate('welcome')} أ. ${currentTeacher.name}`;
+
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: i18n.translate('dashboard'), url: '#' }
+            ]);
+
+            await loadDashboardStats();
+            await loadExams();
+            await loadQuestionsBank();
+            await loadResults();
+            await loadResourcesTeacher();
+
+            document.getElementById('random-selection').addEventListener('change', function() {
+                document.getElementById('random-count-group').style.display = this.checked ? 'block' : 'none';
+            });
+
+            if (notifications) notifications.updateBadge();
+        });
+
+        // ==============================
+        // دوال تحميل البيانات
+        // ==============================
+
+        async function loadDashboardStats() {
+            const exams = await teacherSystem.getMyExams();
+            const results = await db.getAll('results');
+            const teacherResults = results.filter(r => r.examId && exams.some(e => e.id === r.examId));
+            const pending = await teacherSystem.getPendingGradingQuestions(exams.length ? exams[0]?.id : null);
+
+            document.getElementById('total-exams').textContent = exams.length;
+            document.getElementById('published-exams').textContent = exams.filter(e => e.status === 'published').length;
+            document.getElementById('total-students').textContent = [...new Set(teacherResults.map(r => r.studentId))].length;
+            document.getElementById('pending-grading').textContent = pending.length;
+
+            // رسم بياني بسيط
+            const ctx = document.createElement('canvas');
+            document.getElementById('dashboard-chart').innerHTML = '';
+            document.getElementById('dashboard-chart').appendChild(ctx);
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['الأسبوع 1', 'الأسبوع 2', 'الأسبوع 3', 'الأسبوع 4'],
+                    datasets: [{
+                        label: 'عدد الطلاب',
+                        data: [5, 10, 15, 20],
+                        borderColor: '#2196f3',
+                        backgroundColor: 'rgba(33,150,243,0.1)'
+                    }]
+                }
+            });
+
+            const recent = exams.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0,5);
+            document.getElementById('recent-exams').innerHTML = recent.map(e => `
+                <div class="exam-card" style="padding: 15px; margin-bottom: 10px;">
+                    <h4>${e.title}</h4>
+                    <p>${e.description || ''}</p>
+                    <span class="badge ${e.status}">${e.status}</span>
+                </div>
+            `).join('');
+        }
+
+        async function loadExams() {
+            const exams = await teacherSystem.getMyExams();
+            const container = document.getElementById('exams-list');
+            if (exams.length === 0) {
+                container.innerHTML = `<p class="no-data" data-i18n="no_exams">لا توجد اختبارات بعد</p>`;
+                return;
+            }
+
+            container.innerHTML = exams.map(exam => `
+                <div class="exam-card" style="padding: 20px; margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h4>${exam.title}</h4>
+                        <span class="badge ${exam.status}">${exam.status}</span>
+                    </div>
+                    <p>${exam.description || ''}</p>
+                    <div style="display: flex; gap: 15px; margin: 10px 0;">
+                        <span><i class="fas fa-clock"></i> ${exam.duration} دقيقة</span>
+                        <span><i class="fas fa-question-circle"></i> ${exam.questions?.length || 0} سؤال</span>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="exam-btn small" onclick="showExamLink('${exam.id}')"><i class="fas fa-link"></i> رابط</button>
+                        <button class="exam-btn small" onclick="viewExamResults('${exam.id}')"><i class="fas fa-chart-bar"></i> النتائج</button>
+                        <button class="exam-btn small" onclick="addQuestionsToExam('${exam.id}')"><i class="fas fa-plus"></i> إضافة أسئلة</button>
+                        <button class="exam-btn small" onclick="showGradeModal('${exam.id}')"><i class="fas fa-pencil-alt"></i> تصحيح</button>
+                        <button class="exam-btn small" onclick="editExam('${exam.id}')"><i class="fas fa-edit"></i> تعديل</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadQuestionsBank() {
+            const questions = await db.getAll('questions');
+            allQuestions = questions.filter(q => true);
+            renderQuestionsList(allQuestions);
+        }
+
+        function renderQuestionsList(questions) {
+            const container = document.getElementById('questions-list');
+            if (questions.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_questions')}</p>`;
+                return;
+            }
+
+            container.innerHTML = questions.map(q => `
+                <div class="question-item">
+                    <div style="display: flex; justify-content: space-between;">
+                        <strong>${q.text.substring(0, 100)}${q.text.length > 100 ? '...' : ''}</strong>
+                        <span class="badge" style="background: #2196f3; color: white;">${q.type}</span>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span>الدرجة: ${q.score || 1}</span>
+                    </div>
+                    <div style="margin-top: 10px;" class="action-buttons">
+                        <button class="exam-btn small" onclick="editQuestion('${q.id}')"><i class="fas fa-edit"></i> تعديل</button>
+                        <button class="exam-btn small" onclick="deleteQuestion('${q.id}')"><i class="fas fa-trash"></i> حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadResults() {
+            const exams = await teacherSystem.getMyExams();
+            const allResults = [];
+            for (const exam of exams) {
+                const results = await db.getByIndex('results', 'examId', exam.id);
+                allResults.push(...results.filter(r => r.completed));
+            }
+
+            const container = document.getElementById('teacher-results-list');
+            if (allResults.length === 0) {
+                container.innerHTML = `<p class="no-data">لا توجد نتائج بعد</p>`;
+                return;
+            }
+
+            container.innerHTML = '<table id="results-table"><tr><th>' + i18n.translate('student') + '</th><th>' + i18n.translate('exam') + '</th><th>' + i18n.translate('score') + '</th><th>' + i18n.translate('percentage') + '</th><th>' + i18n.translate('date') + '</th></tr>' +
+                allResults.sort((a,b) => new Date(b.endTime) - new Date(a.endTime)).map(r => `
+                    <tr>
+                        <td>${r.studentName || 'غير معروف'}</td>
+                        <td>${r.examTitle}</td>
+                        <td>${r.score}/${r.totalScore}</td>
+                        <td>${(r.percentage || 0).toFixed(2)}%</td>
+                        <td>${new Date(r.endTime).toLocaleDateString('ar-EG')}</td>
+                    </tr>
+                `).join('') + '</table>';
+        }
+
+        async function loadResourcesTeacher() {
+            const { items } = await resources.getResources({ status: 'published' }, { page: 1, limit: 50 });
+            const container = document.getElementById('resources-teacher-list');
+            if (items.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_resources')}</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(r => `
+                <div class="resource-card">
+                    <h4>${r.title}</h4>
+                    <p>${r.description || ''}</p>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <span><i class="fas fa-download"></i> ${r.downloads || 0}</span>
+                        <span><i class="fas fa-heart"></i> ${r.likes || 0}</span>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button class="exam-btn small" onclick="deleteResource('${r.id}')"><i class="fas fa-trash"></i> حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==============================
+        // دوال بناء الأسئلة (مثل جوجل فورم)
+        // ==============================
+
+        function addNewQuestion() {
+            const container = document.getElementById('questions-container');
+            const questionId = 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const questionHtml = `
+                <div class="question-builder" id="${questionId}">
+                    <div class="question-header">
+                        <input type="text" class="question-title-input" placeholder="نص السؤال" required>
+                        <select class="question-type-select" onchange="changeQuestionType('${questionId}')">
+                            <option value="multiple_choice">اختيار من متعدد</option>
+                            <option value="true_false">صح/خطأ</option>
+                            <option value="open">مقالي</option>
+                        </select>
+                    </div>
+                    <div class="question-options" id="options-${questionId}">
+                        <!-- ستضاف الخيارات حسب النوع -->
+                    </div>
+                    <div class="question-footer">
+                        <div>
+                            <label>الدرجة: </label>
+                            <input type="number" class="question-score" value="1" min="1" required>
+                        </div>
+                        <div class="question-actions">
+                            <button type="button" class="exam-btn small" onclick="duplicateQuestion('${questionId}')"><i class="fas fa-copy"></i></button>
+                            <button type="button" class="exam-btn small" onclick="deleteQuestionBuilder('${questionId}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', questionHtml);
+            changeQuestionType(questionId);
+        }
+
+        function changeQuestionType(questionId) {
+            const select = document.querySelector(`#${questionId} .question-type-select`);
+            const type = select.value;
+            const optionsDiv = document.getElementById(`options-${questionId}`);
+            
+            if (type === 'multiple_choice') {
+                optionsDiv.innerHTML = `
+                    <div class="option-row">
+                        <input type="text" placeholder="الخيار 1" value="خيار 1">
+                        <input type="radio" name="correct_${questionId}" value="0" checked>
+                        <div class="option-actions">
+                            <button type="button" class="exam-btn small" onclick="addOption('${questionId}')"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <div class="option-row">
+                        <input type="text" placeholder="الخيار 2" value="خيار 2">
+                        <input type="radio" name="correct_${questionId}" value="1">
+                    </div>
+                    <small>اختر الإجابة الصحيحة باستخدام الزر الدائري</small>
+                `;
+            } else if (type === 'true_false') {
+                optionsDiv.innerHTML = `
+                    <div class="option-row">
+                        <input type="text" placeholder="صح" value="صح" readonly disabled>
+                        <input type="radio" name="correct_${questionId}" value="صح" checked>
+                    </div>
+                    <div class="option-row">
+                        <input type="text" placeholder="خطأ" value="خطأ" readonly disabled>
+                        <input type="radio" name="correct_${questionId}" value="خطأ">
+                    </div>
+                `;
+            } else if (type === 'open') {
+                optionsDiv.innerHTML = `<p>إجابة مفتوحة (نص)</p>`;
+            }
+        }
+
+        function addOption(questionId) {
+            const optionsDiv = document.getElementById(`options-${questionId}`);
+            const optionCount = optionsDiv.querySelectorAll('.option-row').length;
+            const newRow = document.createElement('div');
+            newRow.className = 'option-row';
+            newRow.innerHTML = `
+                <input type="text" placeholder="خيار جديد" value="خيار ${optionCount+1}">
+                <input type="radio" name="correct_${questionId}" value="${optionCount}">
+                <div class="option-actions">
+                    <button type="button" class="exam-btn small" onclick="this.parentElement.parentElement.remove()"><i class="fas fa-times"></i></button>
+                </div>
+            `;
+            optionsDiv.insertBefore(newRow, optionsDiv.querySelector('small'));
+        }
+
+        function duplicateQuestion(questionId) {
+            const original = document.getElementById(questionId);
+            const clone = original.cloneNode(true);
+            const newId = 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            clone.id = newId;
+            // تحديث المعرفات الداخلية
+            clone.querySelectorAll('[id]').forEach(el => {
+                if (el.id.includes(questionId)) {
+                    el.id = el.id.replace(questionId, newId);
+                }
+            });
+            clone.querySelectorAll('[onclick]').forEach(el => {
+                let attr = el.getAttribute('onclick');
+                if (attr) {
+                    attr = attr.replace(questionId, newId);
+                    el.setAttribute('onclick', attr);
+                }
+            });
+            document.getElementById('questions-container').appendChild(clone);
+        }
+
+        function deleteQuestionBuilder(questionId) {
+            document.getElementById(questionId).remove();
+        }
+
+        // جمع بيانات الأسئلة من المنشئ
+        function collectQuestions() {
+            const questions = [];
+            const builders = document.querySelectorAll('.question-builder');
+            builders.forEach(builder => {
+                const id = builder.id;
+                const title = builder.querySelector('.question-title-input').value.trim();
+                const type = builder.querySelector('.question-type-select').value;
+                const score = parseInt(builder.querySelector('.question-score').value) || 1;
+                
+                let options = [];
+                let correctAnswer = '';
+                
+                if (type === 'multiple_choice') {
+                    const optionRows = builder.querySelectorAll(`#options-${id} .option-row`);
+                    optionRows.forEach((row, index) => {
+                        const input = row.querySelector('input[type="text"]');
+                        const radio = row.querySelector('input[type="radio"]');
+                        if (input) {
+                            options.push(input.value.trim());
+                            if (radio && radio.checked) {
+                                correctAnswer = input.value.trim();
+                            }
+                        }
+                    });
+                } else if (type === 'true_false') {
+                    options = ['صح', 'خطأ'];
+                    const selected = builder.querySelector(`input[name="correct_${id}"]:checked`);
+                    correctAnswer = selected ? selected.value : 'صح';
+                } else if (type === 'open') {
+                    options = [];
+                    correctAnswer = '';
+                }
+                
+                questions.push({
+                    text: title,
+                    type: type,
+                    options: options,
+                    correctAnswer: correctAnswer,
+                    score: score
+                });
+            });
+            return questions;
+        }
+
+        // إنشاء الاختبار
+        async function createExam(event) {
+            event.preventDefault();
+            
+            const questions = collectQuestions();
+            if (questions.length === 0) {
+                alert('يجب إضافة سؤال واحد على الأقل');
+                return;
+            }
+
+            const examData = {
+                title: document.getElementById('exam-title').value,
+                description: document.getElementById('exam-description').value,
+                duration: parseInt(document.getElementById('exam-duration').value),
+                maxAttempts: parseInt(document.getElementById('exam-max-attempts').value),
+                passingScore: parseInt(document.getElementById('exam-passing-score').value),
+                college: document.getElementById('exam-college').value,
+                course: document.getElementById('exam-course').value,
+                randomSelection: document.getElementById('random-selection').checked,
+                randomCount: document.getElementById('random-selection').checked ? parseInt(document.getElementById('random-count').value) : 0,
+                shuffleQuestions: document.getElementById('shuffle-questions').checked,
+                schedule: {
+                    startDate: document.getElementById('exam-start-date').value,
+                    endDate: document.getElementById('exam-end-date').value
+                }
+            };
+
+            // إنشاء الاختبار أولاً
+            const result = await teacherSystem.createExam(examData);
+            if (result.success) {
+                const examId = result.examId;
+                // إضافة الأسئلة
+                for (const q of questions) {
+                    await teacherSystem.addQuestion(examId, {
+                        text: q.text,
+                        type: q.type,
+                        options: q.options,
+                        correctAnswer: q.correctAnswer,
+                        score: q.score
+                    });
+                }
+                alert('تم إنشاء الاختبار بنجاح مع ' + questions.length + ' سؤال');
+                document.getElementById('create-exam-form').reset();
+                document.getElementById('questions-container').innerHTML = '';
+                await loadExams();
+                showSection('exams');
+            } else {
+                alert('خطأ: ' + result.error);
+            }
+        }
+
+        // معاينة الاختبار
+        function previewExam() {
+            const questions = collectQuestions();
+            const title = document.getElementById('exam-title').value || 'بدون عنوان';
+            const description = document.getElementById('exam-description').value || '';
+            
+            let previewHtml = `
+                <h2>${title}</h2>
+                <p>${description}</p>
+                <hr>
+            `;
+            
+            questions.forEach((q, index) => {
+                previewHtml += `
+                    <div style="margin-bottom: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px;">
+                        <h4>سؤال ${index+1}: ${q.text}</h4>
+                        <p>النوع: ${q.type} | الدرجة: ${q.score}</p>
+                `;
+                if (q.type === 'multiple_choice') {
+                    previewHtml += '<ul>';
+                    q.options.forEach(opt => {
+                        previewHtml += `<li><input type="radio" disabled> ${opt} ${opt === q.correctAnswer ? ' (الإجابة الصحيحة)' : ''}</li>`;
+                    });
+                    previewHtml += '</ul>';
+                } else if (q.type === 'true_false') {
+                    previewHtml += '<ul>';
+                    q.options.forEach(opt => {
+                        previewHtml += `<li><input type="radio" disabled> ${opt} ${opt === q.correctAnswer ? ' (الإجابة الصحيحة)' : ''}</li>`;
+                    });
+                    previewHtml += '</ul>';
+                } else if (q.type === 'open') {
+                    previewHtml += '<textarea rows="3" style="width:100%;" disabled placeholder="إجابة الطالب"></textarea>';
+                }
+                previewHtml += '</div>';
+            });
+            
+            document.getElementById('preview-content').innerHTML = previewHtml;
+            document.getElementById('preview-modal').style.display = 'block';
+        }
+
+        // استيراد أسئلة من CSV
+        function importQuestionsFromCSV() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.csv';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    try {
+                        const csvData = ev.target.result;
+                        const lines = csvData.split('\n').filter(line => line.trim());
+                        if (lines.length < 2) {
+                            alert('الملف لا يحتوي على بيانات كافية');
+                            return;
+                        }
+                        const headers = lines[0].split(',').map(h => h.trim().replace(/^"/, '').replace(/"$/, ''));
+                        for (let i = 1; i < lines.length; i++) {
+                            const parts = lines[i].split(',').map(p => p.trim().replace(/^"/, '').replace(/"$/, ''));
+                            if (parts.length >= 4) {
+                                const question = {
+                                    text: parts[0] || '',
+                                    type: parts[1] || 'multiple_choice',
+                                    options: parts[2] ? parts[2].split(';').map(s => s.trim()) : [],
+                                    correctAnswer: parts[3] || '',
+                                    score: parseInt(parts[4]) || 1
+                                };
+                                if (question.text) {
+                                    // إضافة إلى القائمة المؤقتة
+                                    addQuestionToBuilder(question);
+                                }
+                            }
+                        }
+                        alert('تم استيراد الأسئلة بنجاح');
+                    } catch (err) {
+                        alert('خطأ في قراءة الملف: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        // إضافة سؤال إلى المنشئ (للاستيراد)
+        function addQuestionToBuilder(question) {
+            const container = document.getElementById('questions-container');
+            const questionId = 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            let optionsHtml = '';
+            if (question.type === 'multiple_choice') {
+                optionsHtml = question.options.map((opt, idx) => `
+                    <div class="option-row">
+                        <input type="text" value="${opt}">
+                        <input type="radio" name="correct_${questionId}" value="${idx}" ${opt === question.correctAnswer ? 'checked' : ''}>
+                        <div class="option-actions">
+                            <button type="button" class="exam-btn small" onclick="addOption('${questionId}')"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                optionsHtml += '<small>اختر الإجابة الصحيحة باستخدام الزر الدائري</small>';
+            } else if (question.type === 'true_false') {
+                optionsHtml = `
+                    <div class="option-row">
+                        <input type="text" value="صح" readonly disabled>
+                        <input type="radio" name="correct_${questionId}" value="صح" ${question.correctAnswer === 'صح' ? 'checked' : ''}>
+                    </div>
+                    <div class="option-row">
+                        <input type="text" value="خطأ" readonly disabled>
+                        <input type="radio" name="correct_${questionId}" value="خطأ" ${question.correctAnswer === 'خطأ' ? 'checked' : ''}>
+                    </div>
+                `;
+            } else {
+                optionsHtml = '<p>إجابة مفتوحة</p>';
+            }
+
+            const questionHtml = `
+                <div class="question-builder" id="${questionId}">
+                    <div class="question-header">
+                        <input type="text" class="question-title-input" value="${question.text}" required>
+                        <select class="question-type-select" onchange="changeQuestionType('${questionId}')">
+                            <option value="multiple_choice" ${question.type === 'multiple_choice' ? 'selected' : ''}>اختيار من متعدد</option>
+                            <option value="true_false" ${question.type === 'true_false' ? 'selected' : ''}>صح/خطأ</option>
+                            <option value="open" ${question.type === 'open' ? 'selected' : ''}>مقالي</option>
+                        </select>
+                    </div>
+                    <div class="question-options" id="options-${questionId}">
+                        ${optionsHtml}
+                    </div>
+                    <div class="question-footer">
+                        <div>
+                            <label>الدرجة: </label>
+                            <input type="number" class="question-score" value="${question.score}" min="1" required>
+                        </div>
+                        <div class="question-actions">
+                            <button type="button" class="exam-btn small" onclick="duplicateQuestion('${questionId}')"><i class="fas fa-copy"></i></button>
+                            <button type="button" class="exam-btn small" onclick="deleteQuestionBuilder('${questionId}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', questionHtml);
+        }
+
+        // تصدير الأسئلة إلى CSV
+        function exportQuestionsToCSV() {
+            const questions = collectQuestions();
+            if (questions.length === 0) {
+                alert('لا توجد أسئلة لتصديرها');
+                return;
+            }
+            let csv = 'السؤال,النوع,الخيارات,الإجابة الصحيحة,الدرجة\n';
+            questions.forEach(q => {
+                const options = q.options ? q.options.join(';') : '';
+                csv += `"${q.text}",${q.type},"${options}",${q.correctAnswer},${q.score}\n`;
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `exam_questions_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // تحميل قالب CSV
+        function downloadTemplateCSV() {
+            const template = 'السؤال,النوع,الخيارات,الإجابة الصحيحة,الدرجة\n"ما هو عاصمة فرنسا؟",multiple_choice,"باريس;لندن;روما;مدريد",باريس,2\n"السماء زرقاء.",true_false,"صح;خطأ",صح,1\n"اكتب جملة عن الدراسة",open,,,3';
+            const blob = new Blob(['\uFEFF' + template], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'قالب_اسئلة.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==============================
+        // دوال الأسئلة (للبنك)
+        // ==============================
+
+        function showAddQuestionModal() {
+            const select = document.getElementById('question-exam-id');
+            select.innerHTML = '';
+            teacherSystem.getMyExams().then(exams => {
+                exams.forEach(exam => {
+                    const option = document.createElement('option');
+                    option.value = exam.id;
+                    option.textContent = exam.title;
+                    select.appendChild(option);
+                });
+            });
+            document.getElementById('question-modal').style.display = 'block';
+        }
+
+        function toggleQuestionOptions() {
+            const type = document.getElementById('question-type').value;
+            document.getElementById('options-container').style.display = (type === 'multiple_choice') ? 'block' : 'none';
+        }
+
+        async function addQuestion(event) {
+            event.preventDefault();
+            const mediaFile = document.getElementById('question-media').files[0];
+            const questionData = {
+                text: document.getElementById('question-text').value,
+                type: document.getElementById('question-type').value,
+                options: document.getElementById('question-type').value === 'multiple_choice' 
+                    ? document.getElementById('question-options').value.split(',').map(s => s.trim()) : [],
+                correctAnswer: document.getElementById('question-correct').value,
+                score: parseInt(document.getElementById('question-score').value),
+                mediaFile
+            };
+            const examId = document.getElementById('question-exam-id').value;
+            const result = await teacherSystem.addQuestion(examId, questionData);
+            if (result.success) {
+                alert(i18n.translate('question_added'));
+                closeModal('question-modal');
+                document.getElementById('add-question-form').reset();
+                await loadQuestionsBank();
+            } else {
+                alert(i18n.translate('error') + ': ' + result.error);
+            }
+        }
+
+        async function editQuestion(questionId) {
+            const question = await db.get('questions', questionId);
+            if (!question) return;
+
+            document.getElementById('edit-question-id').value = question.id;
+            document.getElementById('edit-question-text').value = question.text;
+            document.getElementById('edit-question-type').value = question.type;
+            document.getElementById('edit-question-correct').value = question.correctAnswer || '';
+            document.getElementById('edit-question-score').value = question.score || 1;
+
+            if (question.options && Array.isArray(question.options)) {
+                document.getElementById('edit-question-options').value = question.options.join(', ');
+            } else {
+                document.getElementById('edit-question-options').value = '';
+            }
+
+            const selectExam = document.getElementById('edit-question-exam-id');
+            selectExam.innerHTML = '';
+            const exams = await teacherSystem.getMyExams();
+            exams.forEach(exam => {
+                const option = document.createElement('option');
+                option.value = exam.id;
+                option.textContent = exam.title;
+                if (exam.id === question.examId) option.selected = true;
+                selectExam.appendChild(option);
+            });
+
+            toggleEditQuestionOptions();
+            document.getElementById('edit-question-modal').style.display = 'block';
+        }
+
+        function toggleEditQuestionOptions() {
+            const type = document.getElementById('edit-question-type').value;
+            document.getElementById('edit-options-container').style.display = 
+                type === 'multiple_choice' ? 'block' : 'none';
+        }
+
+        async function updateQuestion(event) {
+            event.preventDefault();
+            const questionId = document.getElementById('edit-question-id').value;
+            const questionData = {
+                text: document.getElementById('edit-question-text').value,
+                type: document.getElementById('edit-question-type').value,
+                options: document.getElementById('edit-question-type').value === 'multiple_choice'
+                    ? document.getElementById('edit-question-options').value.split(',').map(s => s.trim())
+                    : [],
+                correctAnswer: document.getElementById('edit-question-correct').value,
+                score: parseInt(document.getElementById('edit-question-score').value),
+                examId: document.getElementById('edit-question-exam-id').value
+            };
+
+            const result = await teacherSystem.updateQuestion(questionId, questionData);
+            if (result.success) {
+                alert('تم تحديث السؤال بنجاح');
+                closeModal('edit-question-modal');
+                loadQuestionsBank();
+            } else {
+                alert('خطأ: ' + result.error);
+            }
+        }
+
+        async function deleteQuestion(questionId) {
+            if (!confirm(i18n.translate('confirm_delete'))) return;
+            const result = await teacherSystem.deleteQuestion(questionId);
+            if (result.success) {
+                await loadQuestionsBank();
+            } else {
+                alert(result.error);
+            }
+        }
+
+        // ==============================
+        // دوال الروابط والنتائج والتصحيح
+        // ==============================
+
+        async function showExamLink(examId) {
+            const link = await examSystem.generateExamLink(examId);
+            document.getElementById('exam-link-display').textContent = link;
+            document.getElementById('link-modal').style.display = 'block';
+            selectedExamId = examId;
+        }
+
+        function copyExamLink() {
+            const link = document.getElementById('exam-link-display').textContent;
+            navigator.clipboard.writeText(link).then(() => alert(i18n.translate('copied')));
+        }
+
+        async function viewExamResults(examId) {
+            const results = await db.getByIndex('results', 'examId', examId);
+            alert(`عدد النتائج: ${results.length}`);
+        }
+
+        async function showGradeModal(examId) {
+            const pending = await teacherSystem.getPendingGradingQuestions(examId);
+            let html = '<table><tr><th>' + i18n.translate('student') + '</th><th>' + i18n.translate('question') + '</th><th>' + i18n.translate('answer') + '</th><th>' + i18n.translate('grade') + '</th><th>' + i18n.translate('comment') + '</th></tr>';
+            pending.forEach(p => {
+                html += `
+                    <tr>
+                        <td>${p.studentName}</td>
+                        <td>${p.questionText.substring(0,50)}...</td>
+                        <td>${(p.answer || '').substring(0,50)}...</td>
+                        <td><input type="number" id="grade-${p.resultId}-${p.questionId}" value="${p.answer?.grade || 0}" min="0" max="${p.maxScore}" class="grade-input" style="width:60px;"></td>
+                        <td><input type="text" id="comment-${p.resultId}-${p.questionId}" value="${p.answer?.comment || ''}" placeholder="تعليق" class="comment-input"></td>
+                    </tr>
+                `;
+            });
+            html += '</table><button class="exam-btn primary" onclick="saveGrades(\'' + examId + '\')">' + i18n.translate('save_grades') + '</button>';
+            document.getElementById('grade-content').innerHTML = html;
+            document.getElementById('grade-modal').style.display = 'block';
+        }
+
+        async function saveGrades(examId) {
+            const gradesWithComments = {};
+            document.querySelectorAll('[id^="grade-"]').forEach(input => {
+                const id = input.id.replace('grade-', '');
+                const commentInput = document.getElementById(`comment-${id}`);
+                gradesWithComments[id] = {
+                    grade: input.value,
+                    comment: commentInput ? commentInput.value : ''
+                };
+            });
+            const result = await teacherSystem.gradeOpenQuestions(examId, gradesWithComments);
+            if (result.success) {
+                alert(i18n.translate('grades_saved'));
+                closeModal('grade-modal');
+            } else {
+                alert(i18n.translate('error') + ': ' + result.error);
+            }
+        }
+
+        function addQuestionsToExam(examId) {
+            selectedExamId = examId;
+            showAddQuestionModal();
+        }
+
+        async function importQuestions() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.xlsx, .xls';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const examId = prompt(i18n.translate('enter_exam_id'));
+                if (!examId) return;
+                const result = await teacherSystem.importQuestionsFromExcel(examId, file);
+                if (result.success) {
+                    alert(i18n.translate('imported', { count: result.count }));
+                    await loadQuestionsBank();
+                } else {
+                    alert(i18n.translate('error') + ': ' + result.error);
+                }
+            };
+            input.click();
+        }
+
+        async function exportQuestions() {
+            const examId = prompt(i18n.translate('enter_exam_id'));
+            if (!examId) return;
+            await teacherSystem.exportQuestionsToExcel(examId);
+        }
+
+        // ==============================
+        // دوال الموارد
+        // ==============================
+
+        function showAddResourceModal() {
+            document.getElementById('resource-modal').style.display = 'block';
+        }
+
+        async function addResource(event) {
+            event.preventDefault();
+            const file = document.getElementById('resource-file').files[0];
+            const resourceData = {
+                title: document.getElementById('resource-title').value,
+                description: document.getElementById('resource-description').value,
+                type: document.getElementById('resource-type').value,
+                category: document.getElementById('resource-category').value,
+                college: document.getElementById('resource-college').value,
+                course: document.getElementById('resource-course').value,
+                tags: document.getElementById('resource-tags').value.split(',').map(t => t.trim()),
+                file: file,
+                url: document.getElementById('resource-url').value,
+                uploaderId: currentTeacher.id,
+                uploaderName: currentTeacher.name
+            };
+            try {
+                const id = await resources.addResource(resourceData);
+                alert('تم إضافة المورد بنجاح');
+                closeModal('resource-modal');
+                document.getElementById('add-resource-form').reset();
+                await loadResourcesTeacher();
+            } catch (err) {
+                alert('خطأ: ' + err.message);
+            }
+        }
+
+        async function deleteResource(resourceId) {
+            if (!confirm('هل أنت متأكد من حذف هذا المورد؟')) return;
+            await resources.deleteResource(resourceId, true);
+            await loadResourcesTeacher();
+        }
+
+        // ==============================
+        // دوال عرض الأقسام
+        // ==============================
+
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById(section + '-section').classList.add('active');
+            event.target.classList.add('active');
+
+            const names = {
+                dashboard: i18n.translate('dashboard'),
+                exams: i18n.translate('exams'),
+                'create-exam': i18n.translate('create_exam'),
+                results: i18n.translate('results'),
+                'questions-bank': 'بنك الأسئلة',
+                resources: i18n.translate('resources')
+            };
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: names[section], url: '#' }
+            ]);
+
+            if (section === 'dashboard') loadDashboardStats();
+            else if (section === 'exams') loadExams();
+            else if (section === 'questions-bank') loadQuestionsBank();
+            else if (section === 'results') loadResults();
+            else if (section === 'resources') loadResourcesTeacher();
+        }
+
+        // ==============================
+        // دوال الفلترة
+        // ==============================
+
+        function filterExams() {
+            const input = document.getElementById('search-exams');
+            const filter = input.value.toLowerCase();
+            const cards = document.querySelectorAll('#exams-list .exam-card');
+            cards.forEach(card => {
+                const title = card.querySelector('h4').textContent.toLowerCase();
+                card.style.display = title.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterQuestions() {
+            const input = document.getElementById('search-questions');
+            const filter = input.value.toLowerCase();
+            const filtered = allQuestions.filter(q => q.text.toLowerCase().includes(filter));
+            renderQuestionsList(filtered);
+        }
+
+        function filterResults() {
+            const input = document.getElementById('search-results');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#results-table tr:not(:first-child)');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterResourcesTeacher() {
+            const input = document.getElementById('search-resources');
+            const filter = input.value.toLowerCase();
+            const cards = document.querySelectorAll('#resources-teacher-list .resource-card');
+            cards.forEach(card => {
+                const title = card.querySelector('h4').textContent.toLowerCase();
+                card.style.display = title.includes(filter) ? '' : 'none';
+            });
+        }
+
+        // ==============================
+        // دوال عامة
+        // ==============================
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        async function logout() {
+            await auth.logout();
+            window.location.href = '../index.html';
+        }
+
+        function editExam(examId) {
+            alert('تعديل الاختبار: ' + examId);
+        }
+
+        // تصدير الدوال للنطاق العام
+        window.showSection = showSection;
+        window.createExam = createExam;
+        window.showExamLink = showExamLink;
+        window.copyExamLink = copyExamLink;
+        window.viewExamResults = viewExamResults;
+        window.showGradeModal = showGradeModal;
+        window.saveGrades = saveGrades;
+        window.addQuestionsToExam = addQuestionsToExam;
+        window.importQuestions = importQuestions;
+        window.exportQuestions = exportQuestions;
+        window.showAddQuestionModal = showAddQuestionModal;
+        window.closeModal = closeModal;
+        window.toggleQuestionOptions = toggleQuestionOptions;
+        window.addQuestion = addQuestion;
+        window.editQuestion = editQuestion;
+        window.updateQuestion = updateQuestion;
+        window.deleteQuestion = deleteQuestion;
+        window.showAddResourceModal = showAddResourceModal;
+        window.addResource = addResource;
+        window.deleteResource = deleteResource;
+        window.logout = logout;
+        window.filterExams = filterExams;
+        window.filterQuestions = filterQuestions;
+        window.filterResults = filterResults;
+        window.filterResourcesTeacher = filterResourcesTeacher;
+
+        // دوال بناء الأسئلة
+        window.addNewQuestion = addNewQuestion;
+        window.changeQuestionType = changeQuestionType;
+        window.addOption = addOption;
+        window.duplicateQuestion = duplicateQuestion;
+        window.deleteQuestionBuilder = deleteQuestionBuilder;
+        window.previewExam = previewExam;
+        window.importQuestionsFromCSV = importQuestionsFromCSV;
+        window.exportQuestionsToCSV = exportQuestionsToCSV;
+        window.downloadTemplateCSV = downloadTemplateCSV;
+    </script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+body.dark-mode {
+    --primary-color: #64b5f6;
+    --secondary-color: #42a5f5;
+    --accent-color: #ffb74d;
+    --background-color: #121212;
+    --surface-color: #1e1e1e;
+    --text-color: #ffffff;
+    --text-light: #b0b0b0;
+    --error-color: #f44336;
+    --success-color: #66bb6a;
+    --warning-color: #ffa726;
+    --border-color: #333333;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    --shadow-hover: 0 4px 20px rgba(0, 0, 0, 0.7);
+}
+
+/* ========== الخلفيات والحاويات الرئيسية ========== */
+body.dark-mode .login-container {
+    background: linear-gradient(135deg, #1a237e, #0d47a1);
+}
+
+body.dark-mode .login-box,
+body.dark-mode .sidebar,
+body.dark-mode .stat-card,
+body.dark-mode .data-table,
+body.dark-mode .exam-header,
+body.dark-mode .question-card,
+body.dark-mode .result-container,
+body.dark-mode .modal-content,
+body.dark-mode .in-app-notification,
+body.dark-mode .exam-card,
+body.dark-mode .recommendation-card,
+body.dark-mode .resource-card,
+body.dark-mode .guide-popup,
+body.dark-mode .question-builder,
+body.dark-mode .google-import-section,
+body.dark-mode .google-style-section {
+    background: var(--surface-color);
+    color: var(--text-color);
+    border-color: var(--border-color);
+}
+
+/* ========== رؤوس الجداول ========== */
+body.dark-mode .data-table th {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+}
+
+/* ========== حقول الإدخال ========== */
+body.dark-mode .input-group input,
+body.dark-mode .input-group select,
+body.dark-mode .input-group textarea,
+body.dark-mode .language-selector select,
+body.dark-mode .search-box input,
+body.dark-mode .filter-dropdown select,
+body.dark-mode .question-title-input,
+body.dark-mode .question-type-select,
+body.dark-mode .question-score,
+body.dark-mode .option-row input[type="text"] {
+    background: #2d2d2d;
+    border-color: #444;
+    color: var(--text-color);
+}
+
+body.dark-mode .input-group input:focus,
+body.dark-mode .input-group select:focus,
+body.dark-mode .input-group textarea:focus,
+body.dark-mode .question-title-input:focus,
+body.dark-mode .question-type-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(100, 181, 246, 0.2);
+}
+
+body.dark-mode .input-group i {
+    color: var(--text-light);
+}
+
+body.dark-mode .input-group input:focus + i {
+    color: var(--primary-color);
+}
+
+/* ========== الجداول ========== */
+body.dark-mode .data-table td {
+    border-bottom-color: var(--border-color);
+}
+
+body.dark-mode .data-table tr:hover {
+    background: rgba(100, 181, 246, 0.1);
+}
+
+/* ========== الأزرار الثانوية ========== */
+body.dark-mode .exam-btn.secondary {
+    background: #333;
+    color: var(--text-color);
+    border: 1px solid #444;
+}
+
+body.dark-mode .exam-btn.secondary:hover {
+    background: #444;
+}
+
+/* ========== الإشعارات الداخلية ========== */
+body.dark-mode .in-app-notification .notification-body {
+    color: var(--text-light);
+}
+
+body.dark-mode .in-app-notification .notification-close {
+    color: #aaa;
+}
+
+body.dark-mode .in-app-notification .notification-close:hover {
+    color: #fff;
+}
+
+/* ========== زر الإغلاق ========== */
+body.dark-mode .close {
+    color: var(--text-light);
+}
+
+body.dark-mode .close:hover {
+    color: var(--error-color);
+}
+
+/* ========== القائمة الجانبية ========== */
+body.dark-mode .sidebar-menu a {
+    color: var(--text-color);
+}
+
+body.dark-mode .sidebar-menu a:hover,
+body.dark-mode .sidebar-menu a.active {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+}
+
+/* ========== مسار التنقل ========== */
+body.dark-mode .breadcrumb > li + li:before {
+    color: var(--border-color);
+}
+
+body.dark-mode .breadcrumb a {
+    color: var(--text-light);
+}
+
+body.dark-mode .breadcrumb a:hover {
+    color: var(--primary-color);
+}
+
+body.dark-mode .breadcrumb > .active {
+    color: var(--primary-color);
+}
+
+/* ========== Skeleton Loader ========== */
+body.dark-mode .skeleton-loader {
+    background: linear-gradient(90deg, #2d2d2d 25%, #3d3d3d 50%, #2d2d2d 75%);
+}
+
+/* ========== خيارات الإجابة ========== */
+body.dark-mode .option {
+    background: #2d2d2d;
+    border-color: #444;
+}
+
+body.dark-mode .option:hover {
+    background: rgba(100, 181, 246, 0.1);
+    border-color: var(--primary-color);
+}
+
+body.dark-mode .option.selected {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    border-color: var(--primary-color);
+}
+
+body.dark-mode .option .checkmark {
+    border-color: #aaa;
+}
+
+body.dark-mode .option.selected .checkmark {
+    border-color: white;
+    background: white;
+}
+
+body.dark-mode .option.selected .checkmark::after {
+    background: var(--primary-color);
+}
+
+/* ========== منطقة رفع الملفات ========== */
+body.dark-mode .file-upload-area {
+    border-color: #444;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+body.dark-mode .file-upload-area:hover {
+    border-color: var(--primary-color);
+    background: rgba(100, 181, 246, 0.05);
+}
+
+/* ========== مؤشر المراقبة ========== */
+body.dark-mode .monitor-indicator {
+    background: rgba(255, 167, 38, 0.15);
+    color: #ffb74d;
+    border-color: rgba(255, 167, 38, 0.3);
+}
+
+/* ========== مؤقت الاختبار ========== */
+body.dark-mode .exam-timer {
+    background: rgba(100, 181, 246, 0.15);
+    color: var(--primary-color);
+}
+
+body.dark-mode .exam-timer.warning {
+    color: var(--error-color);
+}
+
+/* ========== رقم السؤال ========== */
+body.dark-mode .question-number {
+    background: rgba(100, 181, 246, 0.15);
+    color: var(--primary-color);
+}
+
+/* ========== التذييل ========== */
+body.dark-mode .footer {
+    background: linear-gradient(135deg, #1a237e, #0d47a1);
+}
+
+/* ========== محدد اللغة ========== */
+body.dark-mode .language-selector select {
+    background: #2d2d2d;
+    color: var(--text-color);
+    border-color: #444;
+}
+
+/* ========== زر الدعم ========== */
+body.dark-mode .support-button {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+}
+
+/* ========== شارة الإشعارات ========== */
+body.dark-mode .notification-badge {
+    background: var(--error-color);
+    color: white;
+}
+
+/* ========== الخط الفاصل ========== */
+body.dark-mode hr {
+    border-color: #444;
+}
+
+/* ========== شريط التمرير ========== */
+body.dark-mode ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+body.dark-mode ::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb {
+    background: #666;
+    border-radius: 5px;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb:hover {
+    background: #888;
+}
+
+/* ========== دليل المستخدم ========== */
+body.dark-mode .user-guide {
+    background: #ffb74d;
+    color: #1e1e1e;
+}
+
+body.dark-mode .guide-popup .close {
+    color: #aaa;
+}
+
+body.dark-mode .guide-popup .close:hover {
+    color: #f44336;
+}
+
+body.dark-mode .guide-section h4 {
+    color: #64b5f6;
+}
+
+/* ========== أزرار التنقل بين الأسئلة ========== */
+body.dark-mode .nav-btn {
+    background: #2d2d2d;
+    border-color: #444;
+    color: var(--text-color);
+}
+
+body.dark-mode .nav-btn.active {
+    background: var(--primary-color);
+    color: white;
+}
+
+body.dark-mode .nav-btn.answered {
+    background: var(--success-color);
+    color: white;
+}
+
+/* ========== منشئ الأسئلة (للمعلم) ========== */
+body.dark-mode .question-builder {
+    background: var(--surface-color);
+    border-color: var(--border-color);
+}
+
+body.dark-mode .question-builder .question-header input,
+body.dark-mode .question-builder .question-header select {
+    background: #2d2d2d;
+    color: var(--text-color);
+    border-color: #444;
+}
+
+body.dark-mode .question-builder .option-row input {
+    background: #2d2d2d;
+    color: var(--text-color);
+    border-color: #444;
+}
+
+body.dark-mode .add-option-btn {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+body.dark-mode .question-footer {
+    border-top-color: var(--border-color);
+}
+
+/* ========== منطقة استيراد Google ========== */
+body.dark-mode .google-import-section {
+    background: #1a237e;
+    border-color: #5c6bc0;
+}
+
+body.dark-mode .google-import-section h4 {
+    color: #8c9eff;
+}
+
+body.dark-mode .google-import-section a {
+    color: #8c9eff;
+}
+
+/* ========== بطاقات الموارد ========== */
+body.dark-mode .resource-card {
+    background: var(--surface-color);
+    border-color: var(--border-color);
+}
+
+body.dark-mode .resource-card h4 {
+    color: var(--primary-color);
+}
+
+/* ========== تنسيقات إضافية للنصوص في الوضع المظلم ========== */
+body.dark-mode .no-data {
+    color: var(--text-light);
+}
+
+body.dark-mode .badge {
+    color: white;
+}
+
+body.dark-mode .badge.draft {
+    background: #ff9800;
+}
+
+body.dark-mode .badge.published {
+    background: #4caf50;
+}
+
+body.dark-mode .badge.archived {
+    background: #9e9e9e;
+}
+
+body.dark-mode .badge.active {
+    background: #4caf50;
+}
+
+body.dark-mode .badge.inactive {
+    background: #9e9e9e;
+}
+
+body.dark-mode .badge.deleted {
+    background: #f44336;
+}
+
+/* ========== شاشة التحميل في الوضع المظلم ========== */
+body.dark-mode .loading-screen {
+    background: var(--surface-color);
+}
+
+body.dark-mode .spinner {
+    border-color: rgba(100, 181, 246, 0.2);
+    border-top-color: var(--primary-color);
+}
+
+/* ========== مؤشر عدم الاتصال ========== */
+body.dark-mode .offline-indicator {
+    background: var(--warning-color);
+    color: #1e1e1e;
+}
+
+/* ========== روابط التنقل ========== */
+body.dark-mode a {
+    color: var(--primary-color);
+}
+
+body.dark-mode a:hover {
+    color: var(--accent-color);
+}

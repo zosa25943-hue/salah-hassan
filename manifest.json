@@ -1,0 +1,121 @@
+{
+  "name": "نظام الاختبارات المتقدم",
+  "short_name": "اختبارات",
+  "description": "نظام متكامل لإدارة الاختبارات الإلكترونية مع دعم الوسائط المتعددة والتقارير الذكية والمراقبة الأمنية",
+  "start_url": "/exam-system/index.html",
+  "display": "standalone",
+  "background_color": "#2196f3",
+  "theme_color": "#1976d2",
+  "orientation": "portrait",
+  "scope": "/exam-system/",
+  "icons": [
+    {
+      "src": "/exam-system/assets/icons/icon-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/exam-system/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/exam-system/assets/screenshots/dashboard.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "platform": "wide",
+      "label": "لوحة التحكم الرئيسية"
+    },
+    {
+      "src": "/exam-system/assets/screenshots/exam.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "platform": "wide",
+      "label": "صفحة الاختبار"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الاختبارات",
+      "short_name": "اختبارات",
+      "description": "عرض الاختبارات المتاحة",
+      "url": "/exam-system/pages/student-dashboard.html",
+      "icons": [
+        {
+          "src": "/exam-system/assets/icons/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "النتائج",
+      "short_name": "نتائج",
+      "description": "عرض نتائجي",
+      "url": "/exam-system/pages/student-dashboard.html?section=results",
+      "icons": [
+        {
+          "src": "/exam-system/assets/icons/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "إنشاء اختبار",
+      "short_name": "إنشاء",
+      "description": "إنشاء اختبار جديد",
+      "url": "/exam-system/pages/teacher-dashboard.html?section=create-exam",
+      "icons": [
+        {
+          "src": "/exam-system/assets/icons/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "categories": ["education", "productivity"],
+  "lang": "ar",
+  "dir": "rtl",
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "display_override": ["window-controls-overlay", "standalone"]
+}

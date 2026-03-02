@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لوحة تحكم الطالب | نظام الاختبارات المتقدم</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dark-mode.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- تحميل Chart.js مباشرة للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <meta name="csrf-token" content="">
+    <style>
+        /* تحسينات إضافية للوحة الطالب */
+        .welcome-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-hover);
+        }
+        .welcome-card h2 {
+            font-size: 24px;
+            margin: 0;
+        }
+        .welcome-card p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+        }
+        .progress-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .exam-card {
+            border-right: 4px solid var(--primary-color);
+            transition: transform 0.2s;
+        }
+        .exam-card:hover {
+            transform: translateY(-5px);
+        }
+        .badge-success {
+            background: var(--success-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+        }
+        .badge-warning {
+            background: var(--warning-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+        }
+        .resource-card {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .resource-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .chart-container {
+            background: var(--surface-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- الشريط الجانبي -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-user-graduate"></i>
+                <h2 id="student-name">مرحباً</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showSection('exams')"><i class="fas fa-file-alt"></i><span data-i18n="exams">الاختبارات</span></a></li>
+                <li><a href="#" onclick="showSection('analytics')"><i class="fas fa-chart-line"></i><span data-i18n="results">إحصائياتي</span></a></li>
+                <li><a href="#" onclick="showSection('leaderboard')"><i class="fas fa-trophy"></i><span>المتصدرين</span></a></li>
+                <li><a href="#" onclick="showSection('resources')"><i class="fas fa-book"></i><span data-i18n="resources">الموارد</span></a></li>
+                <li><a href="#" onclick="showSection('profile')"><i class="fas fa-user"></i><span data-i18n="profile">الملف الشخصي</span></a></li>
+                <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span data-i18n="logout">تسجيل الخروج</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="main-content">
+            <div id="breadcrumb" class="breadcrumb"></div>
+
+            <!-- بطاقة الترحيب (تظهر في جميع الأقسام) -->
+            <div class="welcome-card" id="welcome-card">
+                <div>
+                    <h2 id="welcome-message"></h2>
+                    <p id="student-level"></p>
+                </div>
+                <div class="progress-circle" id="overall-progress">0%</div>
+            </div>
+
+            <!-- قسم الاختبارات -->
+            <section id="exams-section" class="section active">
+                <h2 data-i18n="available_exams">الاختبارات المتاحة</h2>
+                <div class="search-box">
+                    <input type="text" id="search-exams" placeholder="بحث عن اختبار..." onkeyup="filterExams()">
+                </div>
+                <div id="student-exams-list" class="exams-grid"></div>
+            </section>
+
+            <!-- قسم الإحصائيات -->
+            <section id="analytics-section" class="section">
+                <h2 data-i18n="my_statistics">إحصائيات أدائي</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div>
+                            <h3 data-i18n="completed_exams">الاختبارات المنجزة</h3>
+                            <span class="stat-number" id="completed-count">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-star"></i></div>
+                        <div>
+                            <h3 data-i18n="average">المعدل العام</h3>
+                            <span class="stat-number" id="average-score">0%</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                        <div>
+                            <h3 data-i18n="best_score">أفضل نتيجة</h3>
+                            <span class="stat-number" id="best-score">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container" id="analytics-container" style="height: 300px;"></div>
+                <div class="recommendations" id="recommendations">
+                    <h3 data-i18n="recommendations">توصيات لتحسين أدائك</h3>
+                </div>
+            </section>
+
+            <!-- قسم المتصدرين -->
+            <section id="leaderboard-section" class="section">
+                <h2>قائمة المتصدرين</h2>
+                <div id="leaderboard-content" class="data-table"></div>
+            </section>
+
+            <!-- قسم الموارد -->
+            <section id="resources-section" class="section">
+                <h2 data-i18n="resources">الموارد التعليمية</h2>
+                <div class="search-box">
+                    <input type="text" id="search-resources" placeholder="بحث في الموارد..." onkeyup="filterResources()">
+                </div>
+                <div id="resources-list" class="resources-grid"></div>
+            </section>
+
+            <!-- قسم الملف الشخصي -->
+            <section id="profile-section" class="section">
+                <h2 data-i18n="profile">الملف الشخصي</h2>
+                <div class="profile-info" style="background: var(--surface-color); padding: 25px; border-radius: 16px; box-shadow: var(--shadow);">
+                    <div class="info-item" style="display: flex; margin-bottom: 15px;">
+                        <label style="width: 120px; font-weight: 600;" data-i18n="name">الاسم:</label>
+                        <span id="profile-name"></span>
+                    </div>
+                    <div class="info-item" style="display: flex; margin-bottom: 15px;">
+                        <label style="width: 120px; font-weight: 600;" data-i18n="phone">رقم الهاتف:</label>
+                        <span id="profile-phone"></span>
+                    </div>
+                    <div class="info-item" style="display: flex; margin-bottom: 15px;">
+                        <label style="width: 120px; font-weight: 600;" data-i18n="college">الكلية:</label>
+                        <span id="profile-college"></span>
+                    </div>
+                    <div class="info-item" style="display: flex; margin-bottom: 15px;">
+                        <label style="width: 120px; font-weight: 600;" data-i18n="course">الدورة:</label>
+                        <span id="profile-course"></span>
+                    </div>
+                    <button class="exam-btn secondary" onclick="showChangePasswordModal()" data-i18n="change_password">تغيير كلمة المرور</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- مودال تغيير كلمة المرور -->
+    <div id="change-password-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeChangePasswordModal()">&times;</span>
+            <h3 data-i18n="change_password">تغيير كلمة المرور</h3>
+            <form onsubmit="changePassword(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="current_password">كلمة المرور الحالية</label>
+                    <input type="password" id="current-password" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="new_password">كلمة المرور الجديدة</label>
+                    <input type="password" id="new-password" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="confirm_password">تأكيد كلمة المرور</label>
+                    <input type="password" id="confirm-password" required>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="save">حفظ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- محدد اللغة والإشعارات والدعم -->
+    <div class="language-selector">
+        <select id="language-selector">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div id="notification-container"></div>
+    <div class="support-button" onclick="showSupportModal()">
+        <i class="fas fa-headset"></i>
+        <span id="notification-badge" class="notification-badge" style="display:none;">0</span>
+    </div>
+    <div id="support-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSupportModal()">&times;</span>
+            <h3 data-i18n="support">الدعم الفني</h3>
+            <form onsubmit="sendSupportMessage(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="subject">الموضوع</label>
+                    <input type="text" id="support-subject" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="message">الرسالة</label>
+                    <textarea id="support-message" rows="5" required></textarea>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="send">إرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- السكريبتات -->
+    <script src="../js/security.js"></script>
+    <script src="../js/database.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/exam.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script src="../js/admin.js"></script>
+    <script src="../js/performance.js"></script>
+    <script src="../js/analytics.js"></script>
+    <script src="../js/i18n.js"></script>
+    <script src="../js/notifications.js"></script>
+    <script src="../js/roles.js"></script>
+    <script src="../js/certificates.js"></script>
+    <script src="../js/adaptive.js"></script>
+    <script src="../js/groups.js"></script>
+    <script src="../js/peerReview.js"></script>
+    <script src="../js/oralExam.js"></script>
+    <script src="../js/resources.js"></script>
+    <script src="../js/smartNotifications.js"></script>
+    <script src="../js/autoBackup.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/seed.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = security.getCSRFToken();
+            document.querySelectorAll('input[name="csrf_token"]').forEach(input => input.value = token);
+
+            // التحقق من الجلسة
+            if (!auth.currentUser) {
+                const isValid = await auth.validateSession();
+                if (!isValid || auth.currentUser?.type !== 'student') {
+                    window.location.href = '../index.html';
+                    return;
+                }
+            }
+
+            // عرض مسار التنقل
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: i18n.translate('exams'), url: '#' }
+            ]);
+
+            // تحميل البيانات
+            await loadStudentData();
+            await loadStudentExams();
+            await loadStudentAnalytics();
+            await loadLeaderboard();
+            await loadResources();
+
+            // تحديث شارة الإشعارات
+            if (notifications) {
+                notifications.updateBadge();
+            }
+        });
+
+        // ==============================
+        // دوال تحميل البيانات
+        // ==============================
+
+        async function loadStudentData() {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            document.getElementById('student-name').textContent = `${i18n.translate('welcome')} ${user.name}`;
+            document.getElementById('welcome-message').textContent = `${i18n.translate('welcome')}، ${user.name}`;
+            document.getElementById('profile-name').textContent = user.name;
+            document.getElementById('profile-phone').textContent = user.phone;
+            document.getElementById('profile-college').textContent = user.college === 'languages' ? 'كلية اللغات' : (user.college === 'computer' ? 'مركز الحاسوب' : user.college);
+            document.getElementById('profile-course').textContent = user.course || i18n.translate('none');
+
+            // تقدير المستوى باستخدام النظام التكيفي
+            const level = await adaptive.estimateStudentLevel(user.id);
+            document.getElementById('student-level').textContent = `المستوى: ${level}`;
+        }
+
+        async function loadStudentExams() {
+            const student = auth.currentUser;
+            if (!student) return;
+
+            const exams = await db.getAll('exams');
+            let availableExams = [];
+
+            if (student.college === 'languages') {
+                availableExams = exams.filter(e => 
+                    e.college === 'languages' && 
+                    (e.course === student.course || !e.course) && 
+                    e.status === 'published'
+                );
+            } else if (student.college === 'computer') {
+                availableExams = exams.filter(e => 
+                    e.college === 'computer' && 
+                    e.status === 'published'
+                );
+            }
+
+            // التحقق من الاختبارات التي دخلها الطالب سابقاً
+            const results = await db.getByIndex('results', 'studentId', student.id);
+            const completedExamIds = new Set(results.filter(r => r.completed).map(r => r.examId));
+            const inProgressExamId = results.find(r => !r.completed)?.examId;
+
+            const container = document.getElementById('student-exams-list');
+            if (availableExams.length === 0) {
+                container.innerHTML = `<p class="no-data" data-i18n="no_exams_available">لا توجد اختبارات متاحة حالياً</p>`;
+                return;
+            }
+
+            container.innerHTML = availableExams.map(exam => {
+                const isCompleted = completedExamIds.has(exam.id);
+                const isInProgress = inProgressExamId === exam.id;
+                let buttonText = i18n.translate('start_exam');
+                let buttonClass = 'primary';
+                let disabled = false;
+
+                if (isCompleted) {
+                    buttonText = i18n.translate('completed');
+                    buttonClass = 'secondary';
+                    disabled = true;
+                } else if (isInProgress) {
+                    buttonText = i18n.translate('continue_exam');
+                    buttonClass = 'warning';
+                }
+
+                return `
+                    <div class="exam-card">
+                        <h4>${exam.title}</h4>
+                        <p>${exam.description || ''}</p>
+                        <p>${i18n.translate('duration')}: ${exam.duration} ${i18n.translate('minutes')}</p>
+                        <p>${i18n.translate('questions')}: ${exam.questions?.length || 0}</p>
+                        <button class="exam-btn ${buttonClass}" 
+                            onclick="startExam('${exam.id}')" 
+                            ${disabled ? 'disabled' : ''}>
+                            ${buttonText}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function startExam(examId) {
+            const result = await examSystem.startExam(examId, auth.currentUser.id);
+            if (result.success) {
+                window.location.href = `exam.html?exam=${examId}`;
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function loadStudentAnalytics() {
+            const studentId = auth.currentUser.id;
+            const results = await db.getByIndex('results', 'studentId', studentId);
+            const completed = results.filter(r => r.completed);
+
+            document.getElementById('completed-count').textContent = completed.length;
+
+            let total = 0, best = 0;
+            completed.forEach(r => {
+                total += r.percentage || 0;
+                if ((r.percentage || 0) > best) best = r.percentage || 0;
+            });
+            const avg = completed.length ? (total / completed.length).toFixed(2) : 0;
+            document.getElementById('average-score').textContent = avg + '%';
+            document.getElementById('best-score').textContent = best + '%';
+            document.getElementById('overall-progress').textContent = avg + '%';
+
+            // رسم بياني لتقدم الطالب إذا كانت هناك نتائج
+            if (completed.length > 0) {
+                const chartData = {};
+                completed.forEach(r => {
+                    const date = new Date(r.endTime).toLocaleDateString('ar-EG');
+                    chartData[date] = r.percentage;
+                });
+                analytics.drawProgressOverTime('analytics-container', 
+                    Object.entries(chartData).map(([date, score]) => ({ date, score })), 
+                    auth.currentUser.name
+                );
+            } else {
+                document.getElementById('analytics-container').innerHTML = '<p class="no-data">لا توجد بيانات كافية للرسم البياني</p>';
+            }
+
+            // التوصيات
+            const recommendations = await adaptive.generateRecommendations(studentId);
+            const recContainer = document.getElementById('recommendations');
+            recContainer.innerHTML = '<h3>' + i18n.translate('recommendations') + '</h3>';
+            if (recommendations.length === 0) {
+                recContainer.innerHTML += '<p>' + i18n.translate('no_recommendations') + '</p>';
+            } else {
+                recommendations.forEach(rec => {
+                    recContainer.innerHTML += `
+                        <div class="recommendation-card">
+                            <h4>${rec.title}</h4>
+                            <p>${rec.description}</p>
+                            <div style="margin-top: 10px;">
+                                ${rec.actions.map(action => 
+                                    `<button class="exam-btn small" onclick="handleRecommendation('${action.type}', '${action.target}')">${action.label}</button>`
+                                ).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function handleRecommendation(type, target) {
+            if (type === 'practice') {
+                alert(`سيتم توجيهك إلى تدريبات في ${target}`);
+            } else if (type === 'resources') {
+                showSection('resources');
+                document.getElementById('search-resources').value = target;
+                filterResources();
+            } else {
+                alert(`إجراء ${type} على ${target}`);
+            }
+        }
+
+        async function loadLeaderboard() {
+            const results = await db.getAll('results');
+            const students = await db.getAll('students');
+            const studentAverages = {};
+
+            results.filter(r => r.completed).forEach(result => {
+                if (!studentAverages[result.studentId]) {
+                    studentAverages[result.studentId] = { total: 0, count: 0 };
+                }
+                studentAverages[result.studentId].total += result.percentage || 0;
+                studentAverages[result.studentId].count++;
+            });
+
+            const leaderboard = Object.entries(studentAverages)
+                .map(([studentId, data]) => ({ 
+                    studentId, 
+                    average: data.total / data.count, 
+                    count: data.count 
+                }))
+                .sort((a, b) => b.average - a.average)
+                .slice(0, 10);
+
+            const container = document.getElementById('leaderboard-content');
+            if (leaderboard.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_data')}</p>`;
+                return;
+            }
+
+            let html = '<table><tr><th>#</th><th>' + i18n.translate('student') + '</th><th>' + i18n.translate('average') + '</th><th>' + i18n.translate('exams') + '</th></tr>';
+            leaderboard.forEach((item, index) => {
+                const student = students.find(s => s.id === item.studentId);
+                html += `<tr>
+                    <td>${index + 1}</td>
+                    <td>${student?.name || i18n.translate('unknown')}</td>
+                    <td>${item.average.toFixed(2)}%</td>
+                    <td>${item.count}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadResources() {
+            const student = auth.currentUser;
+            const { items } = await resources.getResources({ 
+                college: student.college, 
+                course: student.course,
+                status: 'published'
+            }, { page: 1, limit: 50 });
+
+            const container = document.getElementById('resources-list');
+            if (items.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_resources')}</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(r => `
+                <div class="resource-card">
+                    <h4>${r.title}</h4>
+                    <p>${r.description || ''}</p>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <span><i class="fas fa-download"></i> ${r.downloads || 0}</span>
+                        <span><i class="fas fa-heart"></i> ${r.likes || 0}</span>
+                    </div>
+                    <div class="resource-actions">
+                        <button class="exam-btn small" onclick="downloadResource('${r.id}')">${i18n.translate('download')}</button>
+                        <button class="exam-btn small" onclick="likeResource('${r.id}')">${i18n.translate('like')}</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function downloadResource(resourceId) {
+            try {
+                await resources.downloadResource(resourceId);
+                showNotification(i18n.translate('download_started') || 'بدء التحميل', 'success');
+            } catch (err) {
+                showNotification(err.message, 'error');
+            }
+        }
+
+        async function likeResource(resourceId) {
+            await resources.likeResource(resourceId, auth.currentUser.id);
+            loadResources(); // إعادة تحميل لتحديث العداد
+        }
+
+        // فلترة الاختبارات
+        function filterExams() {
+            const input = document.getElementById('search-exams');
+            const filter = input.value.toLowerCase();
+            const cards = document.querySelectorAll('#student-exams-list .exam-card');
+            cards.forEach(card => {
+                const title = card.querySelector('h4').textContent.toLowerCase();
+                card.style.display = title.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterResources() {
+            const input = document.getElementById('search-resources');
+            const filter = input.value.toLowerCase();
+            const cards = document.querySelectorAll('#resources-list .resource-card');
+            cards.forEach(card => {
+                const title = card.querySelector('h4').textContent.toLowerCase();
+                card.style.display = title.includes(filter) ? '' : 'none';
+            });
+        }
+
+        // ==============================
+        // إظهار الأقسام
+        // ==============================
+
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById(section + '-section').classList.add('active');
+            event.target.classList.add('active');
+
+            // تحديث مسار التنقل
+            const names = {
+                exams: i18n.translate('exams'),
+                analytics: i18n.translate('results'),
+                leaderboard: 'المتصدرين',
+                resources: i18n.translate('resources'),
+                profile: i18n.translate('profile')
+            };
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: names[section], url: '#' }
+            ]);
+
+            // تحميل البيانات إذا لزم الأمر
+            if (section === 'analytics') loadStudentAnalytics();
+            else if (section === 'leaderboard') loadLeaderboard();
+            else if (section === 'resources') loadResources();
+        }
+
+        // ==============================
+        // تغيير كلمة المرور
+        // ==============================
+
+        function showChangePasswordModal() {
+            document.getElementById('change-password-modal').style.display = 'block';
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').style.display = 'none';
+        }
+
+        async function changePassword(event) {
+            event.preventDefault();
+            const current = document.getElementById('current-password').value;
+            const newPass = document.getElementById('new-password').value;
+            const confirm = document.getElementById('confirm-password').value;
+
+            if (newPass !== confirm) {
+                alert(i18n.translate('password_mismatch'));
+                return;
+            }
+
+            const result = await auth.changePassword(current, newPass);
+            if (result.success) {
+                alert(i18n.translate('password_changed'));
+                closeChangePasswordModal();
+            } else {
+                alert(result.error);
+            }
+        }
+
+        // ==============================
+        // تسجيل الخروج
+        // ==============================
+
+        async function logout() {
+            await auth.logout();
+            window.location.href = '../index.html';
+        }
+
+        // ==============================
+        // تصدير الدوال للنطاق العام
+        // ==============================
+
+        window.showSection = showSection;
+        window.startExam = startExam;
+        window.logout = logout;
+        window.downloadResource = downloadResource;
+        window.likeResource = likeResource;
+        window.showChangePasswordModal = showChangePasswordModal;
+        window.closeChangePasswordModal = closeChangePasswordModal;
+        window.changePassword = changePassword;
+        window.filterExams = filterExams;
+        window.filterResources = filterResources;
+        window.handleRecommendation = handleRecommendation;
+    </script>
+</body>
+</html>

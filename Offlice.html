@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>غير متصل | نظام الاختبارات المتقدم</title>
+    <!-- ربط ملفات CSS الرئيسية -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dark-mode.css">
+    <!-- خط Cairo وأيقونات Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* تحسينات خاصة بصفحة عدم الاتصال */
+        body {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .offline-box {
+            background: var(--surface-color);
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.5s ease;
+        }
+        .offline-box i {
+            font-size: 80px;
+            color: var(--warning-color);
+            margin-bottom: 20px;
+        }
+        .offline-box h1 {
+            font-size: 28px;
+            color: var(--text-color);
+            margin-bottom: 15px;
+        }
+        .offline-box p {
+            color: var(--text-light);
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.2s;
+            border: none;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(33,150,243,0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+        .btn-outline:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+        .footer {
+            margin-top: 30px;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-box">
+        <i class="fas fa-wifi-slash"></i>
+        <h1 data-i18n="offline_title">أنت غير متصل بالإنترنت</h1>
+        <p data-i18n="offline_message">يبدو أن اتصالك بالإنترنت قد انقطع. يرجى التحقق من اتصالك والمحاولة مرة أخرى.</p>
+        <div>
+            <button class="btn" onclick="retryConnection()" data-i18n="retry">إعادة المحاولة</button>
+            <a href="index.html" class="btn btn-outline" data-i18n="back_home">العودة للرئيسية</a>
+        </div>
+        <div class="footer">
+            <i class="fas fa-copyright"></i> جميع الحقوق محفوظة للأستاذة / صلاح حسان
+        </div>
+    </div>
+
+    <script>
+        // دالة إعادة المحاولة (تحديث الصفحة)
+        function retryConnection() {
+            window.location.reload();
+        }
+
+        // عند عودة الاتصال، يمكن إعادة التوجيه تلقائياً
+        window.addEventListener('online', function() {
+            // يمكن إعادة تحميل الصفحة أو العودة للصفحة السابقة
+            window.location.reload();
+        });
+
+        // دعم الترجمة إذا كانت مكتبة i18n موجودة (اختياري)
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof i18n !== 'undefined') {
+                i18n.applyLanguage();
+            }
+        });
+    </script>
+</body>
+</html>

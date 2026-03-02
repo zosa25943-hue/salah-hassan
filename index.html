@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نظام الاختبارات المتقدم | الأستاذة صلاح حسان</title>
+    <!-- ربط ملفات CSS والخطوط -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dark-mode.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- ربط أيقونات التطبيق وملف البيان -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+    <!-- رموز CSRF وأمان -->
+    <meta name="csrf-token" content="">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta name="referrer" content="no-referrer">
+    <style>
+        /* تحسينات صغيرة إضافية */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            padding: 20px;
+        }
+        .login-box {
+            background: var(--surface-color);
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            transition: 0.3s;
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header i {
+            font-size: 70px;
+            color: var(--primary-color);
+            text-shadow: 0 5px 15px rgba(33,150,243,0.3);
+        }
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-top: 15px;
+        }
+        .login-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: none;
+            font-family: 'Cairo', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: 0.2s;
+            border-radius: 30px;
+        }
+        .tab-btn.active,
+        .tab-btn:hover {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            box-shadow: 0 5px 15px rgba(33,150,243,0.3);
+        }
+        .login-form {
+            display: none;
+        }
+        .login-form.active {
+            display: block;
+        }
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        .input-group i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 18px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 45px 14px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 30px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 16px;
+            transition: 0.2s;
+            background: var(--surface-color);
+            color: var(--text-color);
+        }
+        .input-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(33,150,243,0.1);
+        }
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 15px rgba(33,150,243,0.3);
+        }
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(33,150,243,0.4);
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: white;
+            font-size: 16px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        .footer i {
+            color: #ffeb3b;
+        }
+        .language-selector {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+        .language-selector select {
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: none;
+            background: var(--surface-color);
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        .support-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 26px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: 0.2s;
+            z-index: 1000;
+        }
+        .support-button:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: var(--surface-color);
+            padding: 30px;
+            border-radius: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            left: 20px;
+            top: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+        }
+        .close:hover {
+            color: #f44336;
+        }
+        #notification-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 350px;
+        }
+        .in-app-notification {
+            background: var(--surface-color);
+            border-radius: 12px;
+            padding: 15px 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideIn 0.3s ease;
+            border-right: 4px solid var(--primary-color);
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .user-guide {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: #ff9800;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        .guide-popup {
+            display: none;
+            position: fixed;
+            bottom: 150px;
+            right: 20px;
+            width: 300px;
+            background: var(--surface-color);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 1001;
+        }
+        .guide-popup.show {
+            display: block;
+        }
+        .guide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .guide-section {
+            margin-bottom: 15px;
+        }
+        .guide-section h4 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--surface-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            animation: fadeOut 1s forwards;
+            pointer-events: none;
+        }
+        @keyframes fadeOut {
+            90% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(33,150,243,0.2);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            margin-bottom: 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .offline-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f44336;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- شاشة التحميل -->
+        <div id="loading-screen" class="loading-screen">
+            <div class="spinner"></div>
+            <p data-i18n="loading">جاري تحميل النظام...</p>
+        </div>
+
+        <!-- نافذة تسجيل الدخول -->
+        <div class="login-container">
+            <div class="login-box">
+                <div class="login-header">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h1 data-i18n="welcome">نظام الاختبارات المتقدم</h1>
+                </div>
+
+                <div class="login-tabs">
+                    <button class="tab-btn active" onclick="switchTab('student')" data-i18n="student">طالب</button>
+                    <button class="tab-btn" onclick="switchTab('teacher')" data-i18n="teacher">معلم</button>
+                    <button class="tab-btn" onclick="switchTab('admin')" data-i18n="admin">مدير</button>
+                </div>
+
+                <!-- نموذج تسجيل دخول الطالب -->
+                <div id="student-login" class="login-form active">
+                    <form onsubmit="handleStudentLogin(event)">
+                        <input type="hidden" name="csrf_token" value="">
+                        <div class="input-group">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="student-name" data-i18n-placeholder="name" placeholder="الاسم الكامل" required>
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-phone"></i>
+                            <input type="tel" id="student-phone" data-i18n-placeholder="phone" placeholder="رقم الهاتف" required>
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="student-code" data-i18n-placeholder="code" placeholder="الرقم السري" required>
+                        </div>
+                        <button type="submit" class="login-btn" data-i18n="login">دخول</button>
+                    </form>
+                </div>
+
+                <!-- نموذج تسجيل دخول المعلم -->
+                <div id="teacher-login" class="login-form">
+                    <form onsubmit="handleTeacherLogin(event)">
+                        <input type="hidden" name="csrf_token" value="">
+                        <div class="input-group">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" id="teacher-email" data-i18n-placeholder="email" placeholder="البريد الإلكتروني" required>
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="teacher-password" data-i18n-placeholder="password" placeholder="كلمة المرور" required>
+                        </div>
+                        <button type="submit" class="login-btn" data-i18n="login">دخول</button>
+                    </form>
+                </div>
+
+                <!-- نموذج تسجيل دخول المدير -->
+                <div id="admin-login" class="login-form">
+                    <form onsubmit="handleAdminLogin(event)">
+                        <input type="hidden" name="csrf_token" value="">
+                        <div class="input-group">
+                            <i class="fas fa-user-shield"></i>
+                            <input type="text" id="admin-username" data-i18n-placeholder="username" placeholder="اسم المستخدم" required>
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="admin-password" data-i18n-placeholder="password" placeholder="كلمة المرور" required>
+                        </div>
+                        <button type="submit" class="login-btn" data-i18n="login">دخول</button>
+                    </form>
+                </div>
+
+                <!-- رابط نسيت كلمة المرور -->
+                <div style="text-align: center; margin-top: 20px;">
+                    <a href="pages/forgot-password.html" data-i18n="forgot_password" style="color: var(--primary-color); font-weight: 600;">نسيت كلمة المرور؟</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- تذييل حقوق النشر -->
+        <div class="footer">
+            <i class="fas fa-copyright"></i> 
+            <span data-i18n="all_rights_reserved">جميع الحقوق محفوظة</span>
+            <i class="fas fa-heart" style="color: #ff4444;"></i> 
+            <span>للأستاذة / صلاح حسان</span>
+        </div>
+    </div>
+
+    <!-- محدد اللغة -->
+    <div class="language-selector">
+        <select id="language-selector">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+
+    <!-- زر الدعم الفني مع شارة الإشعارات -->
+    <div class="support-button" onclick="showSupportModal()">
+        <i class="fas fa-headset"></i>
+        <span id="notification-badge" class="notification-badge" style="display:none;">0</span>
+    </div>
+
+    <!-- دليل المستخدم التفاعلي -->
+    <div class="user-guide" onclick="toggleGuide()">
+        <i class="fas fa-question"></i>
+    </div>
+    <div id="guide-popup" class="guide-popup">
+        <div class="guide-header">
+            <h3 data-i18n="help">الدليل السريع</h3>
+            <span class="close" onclick="toggleGuide()">&times;</span>
+        </div>
+        <div class="guide-content">
+            <div class="guide-section">
+                <h4 data-i18n="student">طالب</h4>
+                <p data-i18n="guide_student">يمكنك تسجيل الدخول باستخدام الاسم ورقم الهاتف والرقم السري المقدم من المالك. لا يمكن الدخول من جهاز آخر غير المعتمد.</p>
+            </div>
+            <div class="guide-section">
+                <h4 data-i18n="teacher">معلم</h4>
+                <p data-i18n="guide_teacher">يمكنك إنشاء الاختبارات وإدارة الأسئلة ومشاهدة النتائج. يمكنك استعادة كلمة المرور عبر البريد الإلكتروني.</p>
+            </div>
+            <div class="guide-section">
+                <h4 data-i18n="admin">مدير</h4>
+                <p data-i18n="guide_admin">يمكنك إدارة المستخدمين والفصول وإنشاء التقارير والنسخ الاحتياطي.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الدعم الفني -->
+    <div id="support-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSupportModal()">&times;</span>
+            <h3 data-i18n="support">الدعم الفني</h3>
+            <form onsubmit="sendSupportMessage(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="subject">الموضوع</label>
+                    <input type="text" id="support-subject" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="message">الرسالة</label>
+                    <textarea id="support-message" rows="5" required></textarea>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="send">إرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- حاوية الإشعارات -->
+    <div id="notification-container"></div>
+
+    <!-- تحميل ملفات JavaScript بالترتيب الصحيح -->
+    <script src="js/security.js"></script>
+    <script src="js/database.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/exam.js"></script>
+    <script src="js/teacher.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/performance.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/roles.js"></script>
+    <script src="js/certificates.js"></script>
+    <script src="js/adaptive.js"></script>
+    <script src="js/groups.js"></script>
+    <script src="js/peerReview.js"></script>
+    <script src="js/oralExam.js"></script>
+    <script src="js/resources.js"></script>
+    <script src="js/smartNotifications.js"></script>
+    <script src="js/autoBackup.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/seed.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        // تهيئة الأمان والترجمة
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = security.getCSRFToken();
+            document.querySelectorAll('input[name="csrf_token"]').forEach(input => input.value = token);
+            document.querySelector('meta[name="csrf-token"]').setAttribute('content', token);
+
+            // تطبيق اللغة المحفوظة
+            i18n.applyLanguage();
+
+            // إضافة الترجمات المفقودة إذا لم تكن موجودة
+            if (!i18n.translations.ar.guide_student) {
+                i18n.addTranslation('ar', 'guide_student', 'يمكنك تسجيل الدخول باستخدام الاسم ورقم الهاتف والرقم السري المقدم من المالك. لا يمكن الدخول من جهاز آخر غير المعتمد.');
+                i18n.addTranslation('en', 'guide_student', 'You can log in using your name, phone number, and the secret code provided by the owner. You cannot log in from another device.');
+                i18n.addTranslation('ar', 'guide_teacher', 'يمكنك إنشاء الاختبارات وإدارة الأسئلة ومشاهدة النتائج.');
+                i18n.addTranslation('en', 'guide_teacher', 'You can create exams, manage questions, and view results.');
+                i18n.addTranslation('ar', 'guide_admin', 'يمكنك إدارة المستخدمين والفصول وإنشاء التقارير والنسخ الاحتياطي.');
+                i18n.addTranslation('en', 'guide_admin', 'You can manage users, classes, generate reports, and backup.');
+            }
+        });
+
+        // دوال التبويب
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.login-form').forEach(form => form.classList.remove('active'));
+
+            document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(`${tab}-login`).classList.add('active');
+        }
+
+        // دوال تسجيل الدخول
+        async function handleStudentLogin(e) {
+            e.preventDefault();
+            const credentials = {
+                name: document.getElementById('student-name').value.trim(),
+                phone: document.getElementById('student-phone').value.trim(),
+                code: document.getElementById('student-code').value.trim()
+            };
+            const result = await auth.login('student', credentials);
+            if (result.success) {
+                showNotification(i18n.translate('success'), 'success');
+                setTimeout(() => window.location.href = 'pages/student-dashboard.html', 1500);
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function handleTeacherLogin(e) {
+            e.preventDefault();
+            const credentials = {
+                email: document.getElementById('teacher-email').value.trim(),
+                password: document.getElementById('teacher-password').value.trim()
+            };
+            const result = await auth.login('teacher', credentials);
+            if (result.success) {
+                showNotification(i18n.translate('success'), 'success');
+                setTimeout(() => window.location.href = 'pages/teacher-dashboard.html', 1500);
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const credentials = {
+                username: document.getElementById('admin-username').value.trim(),
+                password: document.getElementById('admin-password').value.trim()
+            };
+            const result = await auth.login('admin', credentials);
+            if (result.success) {
+                showNotification(i18n.translate('success'), 'success');
+                setTimeout(() => window.location.href = 'pages/admin-panel.html', 1500);
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        // دوال الدعم الفني
+        function showSupportModal() {
+            document.getElementById('support-modal').style.display = 'flex';
+        }
+
+        function closeSupportModal() {
+            document.getElementById('support-modal').style.display = 'none';
+        }
+
+        async function sendSupportMessage(e) {
+            e.preventDefault();
+            const subject = document.getElementById('support-subject').value.trim();
+            const message = document.getElementById('support-message').value.trim();
+            if (!subject || !message) return;
+
+            await db.add('support_tickets', {
+                id: db.generateUUID(),
+                userId: auth.currentUser?.id,
+                userType: auth.currentUser?.type,
+                subject,
+                message,
+                status: 'open',
+                createdAt: new Date().toISOString()
+            });
+
+            showNotification(i18n.translate('message_sent') || 'تم إرسال رسالتك', 'success');
+            closeSupportModal();
+        }
+
+        // دليل المستخدم
+        function toggleGuide() {
+            document.getElementById('guide-popup').classList.toggle('show');
+        }
+
+        // الإشعارات البسيطة
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notification-container');
+            if (!container) return;
+            const notif = document.createElement('div');
+            notif.className = `in-app-notification ${type}`;
+            notif.innerHTML = `
+                <div class="notification-icon">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-body">${message}</div>
+                </div>
+                <button class="notification-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+            `;
+            container.appendChild(notif);
+            setTimeout(() => notif.remove(), 4000);
+        }
+
+        // إغلاق النوافذ بالنقر خارجها
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+
+        // تصدير الدوال للنطاق العام
+        window.switchTab = switchTab;
+        window.handleStudentLogin = handleStudentLogin;
+        window.handleTeacherLogin = handleTeacherLogin;
+        window.handleAdminLogin = handleAdminLogin;
+        window.showSupportModal = showSupportModal;
+        window.closeSupportModal = closeSupportModal;
+        window.sendSupportMessage = sendSupportMessage;
+        window.toggleGuide = toggleGuide;
+        window.showNotification = showNotification;
+    </script>
+</body>
+</html>

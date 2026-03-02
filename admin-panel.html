@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لوحة تحكم المدير | نظام الاختبارات المتقدم</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dark-mode.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <meta name="csrf-token" content="">
+    <style>
+        /* تحسينات إضافية */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--surface-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--border-color);
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        .stat-content h3 {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .badge.active { background: #4caf50; color: white; }
+        .badge.inactive { background: #9e9e9e; color: white; }
+        .badge.deleted { background: #f44336; color: white; }
+        .badge.draft { background: #ff9800; color: white; }
+        .badge.published { background: #4caf50; color: white; }
+        .badge.archived { background: #9e9e9e; color: white; }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+        .data-table {
+            overflow-x: auto;
+        }
+        .data-table table {
+            min-width: 800px;
+        }
+        .modal.large .modal-content {
+            max-width: 1000px;
+            width: 95%;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: var(--text-light);
+            border-top: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        .footer i {
+            color: var(--primary-color);
+        }
+        .filter-dropdown {
+            padding: 8px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            background: var(--surface-color);
+            color: var(--text-color);
+        }
+        .report-container {
+            background: var(--surface-color);
+            padding: 20px;
+            border-radius: 16px;
+            overflow-x: auto;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            direction: ltr;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- الشريط الجانبي -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-user-shield"></i>
+                <h2 id="admin-name">مرحباً المدير</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showSection('dashboard')"><i class="fas fa-tachometer-alt"></i><span data-i18n="dashboard">الرئيسية</span></a></li>
+                <li><a href="#" onclick="showSection('students')"><i class="fas fa-users"></i><span data-i18n="students">الطلاب</span></a></li>
+                <li><a href="#" onclick="showSection('teachers')"><i class="fas fa-chalkboard-teacher"></i><span data-i18n="teachers">المعلمون</span></a></li>
+                <li><a href="#" onclick="showSection('classes')"><i class="fas fa-school"></i><span data-i18n="classes">الفصول</span></a></li>
+                <li><a href="#" onclick="showSection('exams')"><i class="fas fa-file-alt"></i><span data-i18n="exams">الاختبارات</span></a></li>
+                <li><a href="#" onclick="showSection('reports')"><i class="fas fa-chart-bar"></i><span data-i18n="reports">التقارير</span></a></li>
+                <li><a href="#" onclick="showSection('settings')"><i class="fas fa-cog"></i><span data-i18n="settings">الإعدادات</span></a></li>
+                <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span data-i18n="logout">تسجيل الخروج</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="main-content">
+            <div id="breadcrumb" class="breadcrumb"></div>
+
+            <!-- قسم الرئيسية -->
+            <section id="dashboard-section" class="section active">
+                <h2 data-i18n="dashboard">لوحة المعلومات</h2>
+                <div class="stats-grid" id="admin-stats"></div>
+                <div class="chart-container" style="height: 300px;" id="admin-chart"></div>
+            </section>
+
+            <!-- قسم الطلاب -->
+            <section id="students-section" class="section">
+                <div class="section-header">
+                    <h2 data-i18n="students">إدارة الطلاب</h2>
+                    <div class="action-buttons">
+                        <button class="exam-btn primary" onclick="showAddStudentModal()" data-i18n="add_student"><i class="fas fa-plus"></i> إضافة طالب</button>
+                        <button class="exam-btn secondary" onclick="importStudentsCSV()" data-i18n="import_csv"><i class="fas fa-file-import"></i> استيراد CSV</button>
+                        <button class="exam-btn secondary" onclick="exportStudentsCSV()" data-i18n="export_csv"><i class="fas fa-file-export"></i> تصدير CSV</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-students" placeholder="بحث بالاسم أو الهاتف..." onkeyup="filterStudents()">
+                </div>
+                <div id="students-list" class="data-table"></div>
+            </section>
+
+            <!-- قسم المعلمين -->
+            <section id="teachers-section" class="section">
+                <div class="section-header">
+                    <h2 data-i18n="teachers">إدارة المعلمين</h2>
+                    <div class="action-buttons">
+                        <button class="exam-btn primary" onclick="showAddTeacherModal()" data-i18n="add_teacher"><i class="fas fa-plus"></i> إضافة معلم</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-teachers" placeholder="بحث بالاسم أو البريد..." onkeyup="filterTeachers()">
+                </div>
+                <div id="teachers-list" class="data-table"></div>
+            </section>
+
+            <!-- قسم الفصول -->
+            <section id="classes-section" class="section">
+                <div class="section-header">
+                    <h2 data-i18n="classes">إدارة الفصول</h2>
+                    <div class="action-buttons">
+                        <button class="exam-btn primary" onclick="showAddClassModal()" data-i18n="add_class"><i class="fas fa-plus"></i> إضافة فصل</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-classes" placeholder="بحث باسم الفصل..." onkeyup="filterClasses()">
+                </div>
+                <div id="classes-list" class="data-table"></div>
+            </section>
+
+            <!-- قسم الاختبارات -->
+            <section id="exams-section" class="section">
+                <div class="section-header">
+                    <h2 data-i18n="exams">جميع الاختبارات</h2>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-exams-admin" placeholder="بحث بالعنوان أو المعلم..." onkeyup="filterExamsAdmin()">
+                </div>
+                <div id="all-exams-list" class="data-table"></div>
+            </section>
+
+            <!-- قسم التقارير -->
+            <section id="reports-section" class="section">
+                <h2 data-i18n="reports">التقارير</h2>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
+                    <select id="report-type" class="filter-dropdown">
+                        <option value="students" data-i18n="students_report">تقرير الطلاب</option>
+                        <option value="teachers" data-i18n="teachers_report">تقرير المعلمين</option>
+                        <option value="exams" data-i18n="exams_report">تقرير الاختبارات</option>
+                        <option value="performance" data-i18n="performance_report">تقرير الأداء</option>
+                    </select>
+                    <button class="exam-btn primary" onclick="generateReport()" data-i18n="generate"><i class="fas fa-chart-bar"></i> توليد</button>
+                    <button class="exam-btn secondary" onclick="exportReportToPDF()" data-i18n="export_pdf"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+                    <button class="exam-btn secondary" onclick="exportReportToCSV()" data-i18n="export_csv"><i class="fas fa-file-csv"></i> تصدير CSV</button>
+                </div>
+                <div id="report-output" class="report-container"></div>
+            </section>
+
+            <!-- قسم الإعدادات -->
+            <section id="settings-section" class="section">
+                <h2 data-i18n="settings">إعدادات النظام</h2>
+                <div style="background: var(--surface-color); padding: 25px; border-radius: 16px;">
+                    <form onsubmit="saveSettings(event)">
+                        <input type="hidden" name="csrf_token" value="">
+                        <div class="input-group">
+                            <label data-i18n="primary_color">اللون الأساسي</label>
+                            <input type="color" id="primary-color" value="#2196f3">
+                        </div>
+                        <div class="input-group">
+                            <label data-i18n="dark_mode">الوضع المظلم</label>
+                            <input type="checkbox" id="dark-mode" onchange="toggleDarkMode()">
+                        </div>
+                        <div class="input-group">
+                            <label data-i18n="language">اللغة</label>
+                            <select id="admin-language">
+                                <option value="ar">العربية</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>مدة انتهاء الجلسة (دقائق)</label>
+                            <input type="number" id="session-timeout" min="5" value="30">
+                        </div>
+                        <button type="submit" class="login-btn" data-i18n="save"><i class="fas fa-save"></i> حفظ الإعدادات</button>
+                    </form>
+                    <hr style="margin: 30px 0;">
+                    <h3 data-i18n="backup">النسخ الاحتياطي</h3>
+                    <div class="action-buttons">
+                        <button class="exam-btn primary" onclick="backupSystem()" data-i18n="create_backup"><i class="fas fa-database"></i> إنشاء نسخة احتياطية</button>
+                        <button class="exam-btn secondary" onclick="restoreSystem()" data-i18n="restore_backup"><i class="fas fa-upload"></i> استعادة من نسخة</button>
+                    </div>
+                    <div id="backup-history" style="margin-top: 20px;"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- مودال إضافة طالب -->
+    <div id="student-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('student-modal')">&times;</span>
+            <h3 data-i18n="add_student">إضافة طالب جديد</h3>
+            <form id="add-student-form" onsubmit="addStudent(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="name">الاسم الكامل</label>
+                    <input type="text" id="student-name" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="phone">رقم الهاتف</label>
+                    <input type="tel" id="student-phone" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="code">الرقم السري</label>
+                    <input type="text" id="student-code" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="college">الكلية</label>
+                    <select id="student-college">
+                        <option value="languages">كلية اللغات والترجمة</option>
+                        <option value="computer">مركز الحاسوب وتقنية المعلومات</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="course">الدورة (لكلية اللغات)</label>
+                    <select id="student-course">
+                        <option value="">بدون دورة</option>
+                        <option value="Access">Access</option>
+                        <option value="Basic">Basic</option>
+                        <option value="A1.1">A1.1</option>
+                        <option value="A1.2">A1.2</option>
+                        <option value="A2.1">A2.1</option>
+                        <option value="A2.2">A2.2</option>
+                        <option value="B1.1">B1.1</option>
+                        <option value="B1.2">B1.2</option>
+                        <option value="B2.1">B2.1</option>
+                        <option value="B2.2">B2.2</option>
+                    </select>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="add"><i class="fas fa-user-plus"></i> إضافة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تعديل الطالب -->
+    <div id="edit-student-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('edit-student-modal')">&times;</span>
+            <h3>تعديل بيانات الطالب</h3>
+            <form id="edit-student-form" onsubmit="updateStudent(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <input type="hidden" id="edit-student-id">
+                <div class="input-group">
+                    <label>الاسم</label>
+                    <input type="text" id="edit-student-name" required>
+                </div>
+                <div class="input-group">
+                    <label>رقم الهاتف</label>
+                    <input type="tel" id="edit-student-phone" required>
+                </div>
+                <div class="input-group">
+                    <label>الرقم السري (اتركه فارغاً إذا لم ترد تغييره)</label>
+                    <input type="text" id="edit-student-code">
+                </div>
+                <div class="input-group">
+                    <label>الكلية</label>
+                    <select id="edit-student-college">
+                        <option value="languages">كلية اللغات والترجمة</option>
+                        <option value="computer">مركز الحاسوب وتقنية المعلومات</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>الدورة</label>
+                    <input type="text" id="edit-student-course">
+                </div>
+                <button type="submit" class="login-btn">حفظ التعديلات</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال إضافة معلم -->
+    <div id="teacher-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('teacher-modal')">&times;</span>
+            <h3 data-i18n="add_teacher">إضافة معلم جديد</h3>
+            <form id="add-teacher-form" onsubmit="addTeacher(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="name">الاسم الكامل</label>
+                    <input type="text" id="teacher-name" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="email">البريد الإلكتروني</label>
+                    <input type="email" id="teacher-email" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="password">كلمة المرور</label>
+                    <input type="password" id="teacher-password" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="phone">رقم الهاتف</label>
+                    <input type="tel" id="teacher-phone">
+                </div>
+                <button type="submit" class="login-btn" data-i18n="add"><i class="fas fa-user-plus"></i> إضافة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تعديل المعلم -->
+    <div id="edit-teacher-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('edit-teacher-modal')">&times;</span>
+            <h3>تعديل بيانات المعلم</h3>
+            <form id="edit-teacher-form" onsubmit="updateTeacher(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <input type="hidden" id="edit-teacher-id">
+                <div class="input-group">
+                    <label>الاسم</label>
+                    <input type="text" id="edit-teacher-name" required>
+                </div>
+                <div class="input-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" id="edit-teacher-email" required>
+                </div>
+                <div class="input-group">
+                    <label>كلمة المرور (اتركها فارغة إذا لم ترد تغييرها)</label>
+                    <input type="password" id="edit-teacher-password">
+                </div>
+                <div class="input-group">
+                    <label>رقم الهاتف</label>
+                    <input type="tel" id="edit-teacher-phone">
+                </div>
+                <button type="submit" class="login-btn">حفظ التعديلات</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال إضافة فصل -->
+    <div id="class-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('class-modal')">&times;</span>
+            <h3 data-i18n="add_class">إضافة فصل جديد</h3>
+            <form id="add-class-form" onsubmit="addClass(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="class_name">اسم الفصل</label>
+                    <input type="text" id="class-name" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="college">الكلية</label>
+                    <select id="class-college">
+                        <option value="languages">كلية اللغات والترجمة</option>
+                        <option value="computer">مركز الحاسوب وتقنية المعلومات</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="teacher">المعلم المسؤول</label>
+                    <select id="class-teacher" required></select>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="add"><i class="fas fa-plus"></i> إضافة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تأكيد -->
+    <div id="confirm-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close" onclick="closeModal('confirm-modal')">&times;</span>
+            <h3 id="confirm-title">تأكيد</h3>
+            <p id="confirm-message"></p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="exam-btn primary" id="confirm-yes" onclick="confirmAction(true)">نعم</button>
+                <button class="exam-btn secondary" onclick="confirmAction(false)">لا</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- محدد اللغة والإشعارات والدعم -->
+    <div class="language-selector">
+        <select id="language-selector">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div id="notification-container"></div>
+    <div class="support-button" onclick="showSupportModal()">
+        <i class="fas fa-headset"></i>
+        <span id="notification-badge" class="notification-badge" style="display:none;">0</span>
+    </div>
+    <div id="support-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSupportModal()">&times;</span>
+            <h3 data-i18n="support">الدعم الفني</h3>
+            <form onsubmit="sendSupportMessage(event)">
+                <input type="hidden" name="csrf_token" value="">
+                <div class="input-group">
+                    <label data-i18n="subject">الموضوع</label>
+                    <input type="text" id="support-subject" required>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="message">الرسالة</label>
+                    <textarea id="support-message" rows="5" required></textarea>
+                </div>
+                <button type="submit" class="login-btn" data-i18n="send"><i class="fas fa-paper-plane"></i> إرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- تذييل حقوق النشر -->
+    <div class="footer">
+        <i class="fas fa-copyright"></i> جميع الحقوق محفوظة للأستاذة / صلاح حسان
+    </div>
+
+    <script src="../js/security.js"></script>
+    <script src="../js/database.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/exam.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script src="../js/admin.js"></script>
+    <script src="../js/performance.js"></script>
+    <script src="../js/analytics.js"></script>
+    <script src="../js/i18n.js"></script>
+    <script src="../js/notifications.js"></script>
+    <script src="../js/roles.js"></script>
+    <script src="../js/certificates.js"></script>
+    <script src="../js/adaptive.js"></script>
+    <script src="../js/groups.js"></script>
+    <script src="../js/peerReview.js"></script>
+    <script src="../js/oralExam.js"></script>
+    <script src="../js/resources.js"></script>
+    <script src="../js/smartNotifications.js"></script>
+    <script src="../js/autoBackup.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/seed.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        // متغيرات عامة
+        let currentAdmin = null;
+        let pendingAction = null;
+        let lastGeneratedReport = null;
+
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = security.getCSRFToken();
+            document.querySelectorAll('input[name="csrf_token"]').forEach(input => input.value = token);
+
+            if (!auth.currentUser) {
+                const isValid = await auth.validateSession();
+                if (!isValid || auth.currentUser?.type !== 'admin') {
+                    window.location.href = '../index.html';
+                    return;
+                }
+            }
+
+            currentAdmin = auth.currentUser;
+            adminSystem.setCurrentAdmin(currentAdmin);
+            document.getElementById('admin-name').textContent = `مرحباً ${currentAdmin.name}`;
+
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: i18n.translate('dashboard'), url: '#' }
+            ]);
+
+            await loadAdminStats();
+            await loadStudents();
+            await loadTeachers();
+            await loadClasses();
+            await loadAllExams();
+            await loadBackupHistory();
+            await loadTeacherSelect();
+            await loadSettings();
+
+            if (notifications) notifications.updateBadge();
+        });
+
+        // ==============================
+        // دوال تحميل البيانات
+        // ==============================
+
+        async function loadAdminStats() {
+            const analytics = await adminSystem.getSystemAnalytics();
+            const statsDiv = document.getElementById('admin-stats');
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-content">
+                        <h3 data-i18n="total_students">إجمالي الطلاب</h3>
+                        <span class="stat-number">${analytics.totalStudents}</span>
+                        <small>(${analytics.activeStudents} نشط)</small>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <div class="stat-content">
+                        <h3 data-i18n="total_teachers">إجمالي المعلمين</h3>
+                        <span class="stat-number">${analytics.totalTeachers}</span>
+                        <small>(${analytics.activeTeachers} نشط)</small>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+                    <div class="stat-content">
+                        <h3 data-i18n="total_exams">إجمالي الاختبارات</h3>
+                        <span class="stat-number">${analytics.totalExams}</span>
+                        <small>(${analytics.publishedExams} منشور)</small>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="stat-content">
+                        <h3 data-i18n="total_results">إجمالي النتائج</h3>
+                        <span class="stat-number">${analytics.totalResults}</span>
+                        <small>(${analytics.completedResults} مكتمل)</small>
+                    </div>
+                </div>
+            `;
+
+            // رسم بياني للنشاط اليومي
+            const ctx = document.createElement('canvas');
+            document.getElementById('admin-chart').innerHTML = '';
+            document.getElementById('admin-chart').appendChild(ctx);
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(analytics.dailyActivity),
+                    datasets: [{
+                        label: i18n.translate('daily_activity'),
+                        data: Object.values(analytics.dailyActivity),
+                        borderColor: '#2196f3',
+                        backgroundColor: 'rgba(33,150,243,0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        async function loadStudents() {
+            const students = await db.getAll('students');
+            const container = document.getElementById('students-list');
+            if (students.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_data')}</p>`;
+                return;
+            }
+
+            let html = '<table id="students-table"><tr><th>' + i18n.translate('name') + '</th><th>' + i18n.translate('phone') + '</th><th>' + i18n.translate('college') + '</th><th>' + i18n.translate('course') + '</th><th>' + i18n.translate('status') + '</th><th>' + i18n.translate('actions') + '</th></tr>';
+            students.forEach(s => {
+                const statusClass = s.status === 'active' ? 'badge active' : (s.status === 'deleted' ? 'badge deleted' : 'badge inactive');
+                html += `<tr>
+                    <td>${s.name}</td>
+                    <td>${s.phone}</td>
+                    <td>${s.college}</td>
+                    <td>${s.course || ''}</td>
+                    <td><span class="${statusClass}">${s.status}</span></td>
+                    <td class="action-buttons">
+                        <button class="exam-btn small" onclick="editStudent('${s.id}')" title="تعديل"><i class="fas fa-edit"></i></button>
+                        <button class="exam-btn small" onclick="deleteStudent('${s.id}')" title="حذف"><i class="fas fa-trash"></i></button>
+                        <button class="exam-btn small" onclick="toggleStudentStatus('${s.id}')" title="تغيير الحالة"><i class="fas fa-toggle-${s.status === 'active' ? 'on' : 'off'}"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadTeachers() {
+            const teachers = await db.getAll('teachers');
+            const container = document.getElementById('teachers-list');
+            if (teachers.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_data')}</p>`;
+                return;
+            }
+
+            let html = '<table id="teachers-table"><tr><th>' + i18n.translate('name') + '</th><th>' + i18n.translate('email') + '</th><th>' + i18n.translate('phone') + '</th><th>' + i18n.translate('status') + '</th><th>' + i18n.translate('actions') + '</th></tr>';
+            teachers.forEach(t => {
+                const statusClass = t.status === 'active' ? 'badge active' : (t.status === 'deleted' ? 'badge deleted' : 'badge inactive');
+                html += `<tr>
+                    <td>${t.name}</td>
+                    <td>${t.email}</td>
+                    <td>${t.phone || ''}</td>
+                    <td><span class="${statusClass}">${t.status}</span></td>
+                    <td class="action-buttons">
+                        <button class="exam-btn small" onclick="editTeacher('${t.id}')" title="تعديل"><i class="fas fa-edit"></i></button>
+                        <button class="exam-btn small" onclick="deleteTeacher('${t.id}')" title="حذف"><i class="fas fa-trash"></i></button>
+                        <button class="exam-btn small" onclick="toggleTeacherStatus('${t.id}')" title="تغيير الحالة"><i class="fas fa-toggle-${t.status === 'active' ? 'on' : 'off'}"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadClasses() {
+            const classes = await db.getAll('classes');
+            const teachers = await db.getAll('teachers');
+            const container = document.getElementById('classes-list');
+            if (classes.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_data')}</p>`;
+                return;
+            }
+
+            let html = '<table id="classes-table"><tr><th>' + i18n.translate('class_name') + '</th><th>' + i18n.translate('college') + '</th><th>' + i18n.translate('teacher') + '</th><th>' + i18n.translate('students_count') + '</th><th>' + i18n.translate('actions') + '</th></tr>';
+            classes.forEach(c => {
+                const teacher = teachers.find(t => t.id === c.teacherId);
+                html += `<tr>
+                    <td>${c.name}</td>
+                    <td>${c.college}</td>
+                    <td>${teacher?.name || ''}</td>
+                    <td>${c.students?.length || 0}</td>
+                    <td class="action-buttons">
+                        <button class="exam-btn small" onclick="editClass('${c.id}')" title="تعديل"><i class="fas fa-edit"></i></button>
+                        <button class="exam-btn small" onclick="deleteClass('${c.id}')" title="حذف"><i class="fas fa-trash"></i></button>
+                        <button class="exam-btn small" onclick="manageClassStudents('${c.id}')" title="إدارة الطلاب"><i class="fas fa-user-plus"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadAllExams() {
+            const exams = await db.getAll('exams');
+            const teachers = await db.getAll('teachers');
+            const container = document.getElementById('all-exams-list');
+            if (exams.length === 0) {
+                container.innerHTML = `<p class="no-data">${i18n.translate('no_data')}</p>`;
+                return;
+            }
+
+            let html = '<table id="exams-table-admin"><tr><th>' + i18n.translate('title') + '</th><th>' + i18n.translate('teacher') + '</th><th>' + i18n.translate('status') + '</th><th>' + i18n.translate('questions') + '</th><th>' + i18n.translate('actions') + '</th></tr>';
+            exams.forEach(e => {
+                const teacher = teachers.find(t => t.id === e.teacherId);
+                html += `<tr>
+                    <td>${e.title}</td>
+                    <td>${teacher?.name || ''}</td>
+                    <td><span class="badge ${e.status}">${e.status}</span></td>
+                    <td>${e.questions?.length || 0}</td>
+                    <td class="action-buttons">
+                        <button class="exam-btn small" onclick="deleteExam('${e.id}')" title="حذف"><i class="fas fa-trash"></i></button>
+                        <button class="exam-btn small" onclick="viewExamDetails('${e.id}')" title="عرض التفاصيل"><i class="fas fa-eye"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadTeacherSelect() {
+            const teachers = await db.getAll('teachers');
+            const select = document.getElementById('class-teacher');
+            select.innerHTML = '';
+            teachers.forEach(t => {
+                const option = document.createElement('option');
+                option.value = t.id;
+                option.textContent = t.name;
+                select.appendChild(option);
+            });
+        }
+
+        async function loadBackupHistory() {
+            const backups = await autoBackup.getBackupHistory();
+            const container = document.getElementById('backup-history');
+            if (backups.length === 0) {
+                container.innerHTML = '<p>لا توجد نسخ سابقة</p>';
+                return;
+            }
+            let html = '<h4>النسخ السابقة</h4><table><tr><th>التاريخ</th><th>الحجم</th><th>الإجراءات</th></tr>';
+            backups.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(b => {
+                html += `<tr>
+                    <td>${new Date(b.timestamp).toLocaleString('ar-EG')}</td>
+                    <td>${(b.size / 1024).toFixed(2)} KB</td>
+                    <td><button class="exam-btn small" onclick="deleteBackupRecord('${b.id}')"><i class="fas fa-trash"></i></button></td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function loadSettings() {
+            const settings = await adminSystem.loadSettings();
+            document.getElementById('primary-color').value = settings.primaryColor || '#2196f3';
+            document.getElementById('dark-mode').checked = settings.darkMode || false;
+            document.getElementById('admin-language').value = settings.language || 'ar';
+            document.getElementById('session-timeout').value = settings.sessionTimeout || 30;
+        }
+
+        // ==============================
+        // دوال إدارة الطلاب
+        // ==============================
+
+        function showAddStudentModal() {
+            document.getElementById('student-modal').style.display = 'block';
+        }
+
+        async function addStudent(event) {
+            event.preventDefault();
+            const studentData = {
+                name: document.getElementById('student-name').value.trim(),
+                phone: document.getElementById('student-phone').value.trim(),
+                code: document.getElementById('student-code').value.trim(),
+                college: document.getElementById('student-college').value,
+                course: document.getElementById('student-course').value
+            };
+            const result = await adminSystem.addStudent(studentData);
+            if (result.success) {
+                showNotification(i18n.translate('added'), 'success');
+                closeModal('student-modal');
+                document.getElementById('add-student-form').reset();
+                await loadStudents();
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function importStudentsCSV() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.csv';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const result = await adminSystem.importStudentsFromCSV(ev.target.result);
+                    if (result.success) {
+                        showNotification(i18n.translate('imported', { count: result.successCount }), 'success');
+                        await loadStudents();
+                    } else {
+                        showNotification(result.error, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        async function exportStudentsCSV() {
+            const csv = await adminSystem.exportStudentsToCSV();
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `students_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function editStudent(studentId) {
+            const student = await db.get('students', studentId);
+            if (!student) return;
+
+            document.getElementById('edit-student-id').value = student.id;
+            document.getElementById('edit-student-name').value = student.name;
+            document.getElementById('edit-student-phone').value = student.phone;
+            document.getElementById('edit-student-code').value = '';
+            document.getElementById('edit-student-college').value = student.college;
+            document.getElementById('edit-student-course').value = student.course || '';
+            document.getElementById('edit-student-modal').style.display = 'block';
+        }
+
+        async function updateStudent(event) {
+            event.preventDefault();
+            const studentId = document.getElementById('edit-student-id').value;
+            const updates = {
+                name: document.getElementById('edit-student-name').value.trim(),
+                phone: document.getElementById('edit-student-phone').value.trim(),
+                college: document.getElementById('edit-student-college').value,
+                course: document.getElementById('edit-student-course').value.trim()
+            };
+            const code = document.getElementById('edit-student-code').value.trim();
+            if (code) updates.code = code;
+
+            const result = await adminSystem.updateStudent(studentId, updates);
+            if (result.success) {
+                showNotification('تم تحديث بيانات الطالب', 'success');
+                closeModal('edit-student-modal');
+                loadStudents();
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function deleteStudent(studentId) {
+            if (!confirm(i18n.translate('confirm_delete'))) return;
+            await adminSystem.deleteStudent(studentId, true);
+            await loadStudents();
+        }
+
+        async function toggleStudentStatus(studentId) {
+            const student = await db.get('students', studentId);
+            const newStatus = student.status === 'active' ? 'inactive' : 'active';
+            await adminSystem.updateStudent(studentId, { status: newStatus });
+            await loadStudents();
+        }
+
+        // ==============================
+        // دوال إدارة المعلمين
+        // ==============================
+
+        function showAddTeacherModal() {
+            document.getElementById('teacher-modal').style.display = 'block';
+        }
+
+        async function addTeacher(event) {
+            event.preventDefault();
+            const teacherData = {
+                name: document.getElementById('teacher-name').value.trim(),
+                email: document.getElementById('teacher-email').value.trim(),
+                password: document.getElementById('teacher-password').value,
+                phone: document.getElementById('teacher-phone').value.trim()
+            };
+            const result = await adminSystem.addTeacher(teacherData);
+            if (result.success) {
+                showNotification(i18n.translate('added'), 'success');
+                closeModal('teacher-modal');
+                document.getElementById('add-teacher-form').reset();
+                await loadTeachers();
+                await loadTeacherSelect();
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function editTeacher(teacherId) {
+            const teacher = await db.get('teachers', teacherId);
+            if (!teacher) return;
+
+            document.getElementById('edit-teacher-id').value = teacher.id;
+            document.getElementById('edit-teacher-name').value = teacher.name;
+            document.getElementById('edit-teacher-email').value = teacher.email;
+            document.getElementById('edit-teacher-phone').value = teacher.phone || '';
+            document.getElementById('edit-teacher-password').value = '';
+            document.getElementById('edit-teacher-modal').style.display = 'block';
+        }
+
+        async function updateTeacher(event) {
+            event.preventDefault();
+            const teacherId = document.getElementById('edit-teacher-id').value;
+            const updates = {
+                name: document.getElementById('edit-teacher-name').value.trim(),
+                email: document.getElementById('edit-teacher-email').value.trim(),
+                phone: document.getElementById('edit-teacher-phone').value.trim()
+            };
+            const password = document.getElementById('edit-teacher-password').value;
+            if (password) updates.password = password;
+
+            const result = await adminSystem.updateTeacher(teacherId, updates);
+            if (result.success) {
+                showNotification('تم تحديث بيانات المعلم', 'success');
+                closeModal('edit-teacher-modal');
+                loadTeachers();
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function deleteTeacher(teacherId) {
+            if (!confirm(i18n.translate('confirm_delete'))) return;
+            await adminSystem.deleteTeacher(teacherId, true);
+            await loadTeachers();
+            await loadTeacherSelect();
+        }
+
+        async function toggleTeacherStatus(teacherId) {
+            const teacher = await db.get('teachers', teacherId);
+            const newStatus = teacher.status === 'active' ? 'inactive' : 'active';
+            await adminSystem.updateTeacher(teacherId, { status: newStatus });
+            await loadTeachers();
+        }
+
+        // ==============================
+        // دوال إدارة الفصول
+        // ==============================
+
+        function showAddClassModal() {
+            document.getElementById('class-modal').style.display = 'block';
+        }
+
+        async function addClass(event) {
+            event.preventDefault();
+            const classData = {
+                name: document.getElementById('class-name').value.trim(),
+                college: document.getElementById('class-college').value,
+                teacherId: document.getElementById('class-teacher').value,
+                students: []
+            };
+            const result = await adminSystem.createClass(classData);
+            if (result.success) {
+                showNotification(i18n.translate('added'), 'success');
+                closeModal('class-modal');
+                document.getElementById('add-class-form').reset();
+                await loadClasses();
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        function editClass(classId) {
+            alert('تعديل فصل: ' + classId);
+        }
+
+        async function deleteClass(classId) {
+            if (!confirm(i18n.translate('confirm_delete'))) return;
+            await adminSystem.deleteClass(classId);
+            await loadClasses();
+        }
+
+        function manageClassStudents(classId) {
+            alert('إدارة طلاب الفصل: ' + classId);
+        }
+
+        // ==============================
+        // دوال إدارة الاختبارات
+        // ==============================
+
+        async function deleteExam(examId) {
+            if (!confirm(i18n.translate('confirm_delete'))) return;
+            await adminSystem.deleteExam(examId, true);
+            await loadAllExams();
+        }
+
+        function viewExamDetails(examId) {
+            alert('عرض تفاصيل الاختبار: ' + examId);
+        }
+
+        // ==============================
+        // دوال التقارير
+        // ==============================
+
+        async function generateReport() {
+            const type = document.getElementById('report-type').value;
+            const report = await adminSystem.generateReport(type);
+            lastGeneratedReport = report;
+            const output = document.getElementById('report-output');
+            output.innerHTML = '<pre>' + JSON.stringify(report, null, 2) + '</pre>';
+        }
+
+        async function exportReportToPDF() {
+            if (!lastGeneratedReport) {
+                showNotification('يرجى توليد التقرير أولاً', 'warning');
+                return;
+            }
+            const type = document.getElementById('report-type').value;
+            const pdfData = [];
+            if (type === 'students') {
+                pdfData.push({ label: 'تقرير الطلاب', value: '' });
+                pdfData.push({ label: 'إجمالي الطلاب', value: lastGeneratedReport.totalStudents });
+                lastGeneratedReport.students?.forEach((s, i) => {
+                    pdfData.push({ label: `الطالب ${i+1}`, value: `${s.name} - ${s.phone}` });
+                });
+            } else if (type === 'teachers') {
+                pdfData.push({ label: 'تقرير المعلمين', value: '' });
+                pdfData.push({ label: 'إجمالي المعلمين', value: lastGeneratedReport.totalTeachers });
+                lastGeneratedReport.teachers?.forEach((t, i) => {
+                    pdfData.push({ label: `المعلم ${i+1}`, value: `${t.name} - ${t.email}` });
+                });
+            } else {
+                pdfData.push({ label: 'تقرير', value: JSON.stringify(lastGeneratedReport, null, 2) });
+            }
+            await analytics.exportToPDF(pdfData);
+        }
+
+        async function exportReportToCSV() {
+            if (!lastGeneratedReport) {
+                showNotification('يرجى توليد التقرير أولاً', 'warning');
+                return;
+            }
+            // تحويل التقرير إلى CSV بسيط
+            let csv = '';
+            if (Array.isArray(lastGeneratedReport.students) || Array.isArray(lastGeneratedReport.teachers) || Array.isArray(lastGeneratedReport.exams)) {
+                // تقارير الطلاب، المعلمين، الاختبارات
+                const items = lastGeneratedReport.students || lastGeneratedReport.teachers || lastGeneratedReport.exams;
+                if (items && items.length > 0) {
+                    const headers = Object.keys(items[0]).join(',');
+                    csv = headers + '\n';
+                    items.forEach(item => {
+                        const row = Object.values(item).map(v => `"${v}"`).join(',');
+                        csv += row + '\n';
+                    });
+                }
+            } else {
+                csv = JSON.stringify(lastGeneratedReport, null, 2);
+            }
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `report_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==============================
+        // دوال الإعدادات والنسخ الاحتياطي
+        // ==============================
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+        }
+
+        async function saveSettings(event) {
+            event.preventDefault();
+            const settings = {
+                primaryColor: document.getElementById('primary-color').value,
+                darkMode: document.getElementById('dark-mode').checked,
+                language: document.getElementById('admin-language').value,
+                sessionTimeout: parseInt(document.getElementById('session-timeout').value) || 30
+            };
+            const result = await adminSystem.saveSettings(settings);
+            if (result.success) {
+                showNotification(i18n.translate('settings_saved'), 'success');
+                i18n.setLanguage(settings.language);
+            } else {
+                showNotification(result.error, 'error');
+            }
+        }
+
+        async function backupSystem() {
+            const password = prompt(i18n.translate('enter_backup_password'));
+            if (!password) return;
+            const result = await autoBackup.backupNow();
+            if (result) {
+                showNotification(i18n.translate('backup_created'), 'success');
+                await loadBackupHistory();
+            } else {
+                showNotification('فشل إنشاء النسخة الاحتياطية', 'error');
+            }
+        }
+
+        async function restoreSystem() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.enc';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const password = prompt(i18n.translate('enter_restore_password'));
+                if (!password) return;
+                const result = await autoBackup.restoreFromBackup(file, password);
+                if (result.success) {
+                    showNotification(i18n.translate('restored'), 'success');
+                    await loadAdminStats();
+                    await loadStudents();
+                    await loadTeachers();
+                    await loadClasses();
+                    await loadAllExams();
+                } else {
+                    showNotification(result.error, 'error');
+                }
+            };
+            input.click();
+        }
+
+        async function deleteBackupRecord(backupId) {
+            if (!confirm('هل تريد حذف هذا السجل؟')) return;
+            await autoBackup.deleteBackupRecord(backupId);
+            await loadBackupHistory();
+        }
+
+        // ==============================
+        // دوال عرض الأقسام
+        // ==============================
+
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById(section + '-section').classList.add('active');
+            event.target.classList.add('active');
+
+            const names = {
+                dashboard: i18n.translate('dashboard'),
+                students: i18n.translate('students'),
+                teachers: i18n.translate('teachers'),
+                classes: i18n.translate('classes'),
+                exams: i18n.translate('exams'),
+                reports: i18n.translate('reports'),
+                settings: i18n.translate('settings')
+            };
+            document.getElementById('breadcrumb').innerHTML = createBreadcrumb([
+                { name: i18n.translate('dashboard'), url: '#' },
+                { name: names[section], url: '#' }
+            ]);
+
+            if (section === 'dashboard') loadAdminStats();
+            else if (section === 'students') loadStudents();
+            else if (section === 'teachers') loadTeachers();
+            else if (section === 'classes') loadClasses();
+            else if (section === 'exams') loadAllExams();
+            else if (section === 'settings') loadSettings();
+        }
+
+        // ==============================
+        // دوال الفلترة
+        // ==============================
+
+        function filterStudents() {
+            const input = document.getElementById('search-students');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#students-table tr:not(:first-child)');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterTeachers() {
+            const input = document.getElementById('search-teachers');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#teachers-table tr:not(:first-child)');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterClasses() {
+            const input = document.getElementById('search-classes');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#classes-table tr:not(:first-child)');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        function filterExamsAdmin() {
+            const input = document.getElementById('search-exams-admin');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#exams-table-admin tr:not(:first-child)');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        // ==============================
+        // دوال عامة
+        // ==============================
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        async function logout() {
+            await auth.logout();
+            window.location.href = '../index.html';
+        }
+
+        // تصدير الدوال للنطاق العام
+        window.showSection = showSection;
+        window.showAddStudentModal = showAddStudentModal;
+        window.addStudent = addStudent;
+        window.importStudentsCSV = importStudentsCSV;
+        window.exportStudentsCSV = exportStudentsCSV;
+        window.editStudent = editStudent;
+        window.updateStudent = updateStudent;
+        window.deleteStudent = deleteStudent;
+        window.toggleStudentStatus = toggleStudentStatus;
+        window.showAddTeacherModal = showAddTeacherModal;
+        window.addTeacher = addTeacher;
+        window.editTeacher = editTeacher;
+        window.updateTeacher = updateTeacher;
+        window.deleteTeacher = deleteTeacher;
+        window.toggleTeacherStatus = toggleTeacherStatus;
+        window.showAddClassModal = showAddClassModal;
+        window.addClass = addClass;
+        window.editClass = editClass;
+        window.deleteClass = deleteClass;
+        window.manageClassStudents = manageClassStudents;
+        window.deleteExam = deleteExam;
+        window.viewExamDetails = viewExamDetails;
+        window.generateReport = generateReport;
+        window.exportReportToPDF = exportReportToPDF;
+        window.exportReportToCSV = exportReportToCSV;
+        window.toggleDarkMode = toggleDarkMode;
+        window.saveSettings = saveSettings;
+        window.backupSystem = backupSystem;
+        window.restoreSystem = restoreSystem;
+        window.deleteBackupRecord = deleteBackupRecord;
+        window.closeModal = closeModal;
+        window.logout = logout;
+        window.filterStudents = filterStudents;
+        window.filterTeachers = filterTeachers;
+        window.filterClasses = filterClasses;
+        window.filterExamsAdmin = filterExamsAdmin;
+    </script>
+</body>
+</html>

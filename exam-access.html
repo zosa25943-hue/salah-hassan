@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>الدخول إلى الاختبار | نظام الاختبارات المتقدم</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dark-mode.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <meta name="csrf-token" content="">
+    <style>
+        /* تحسينات إضافية لصفحة الدخول إلى الاختبار */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            padding: 20px;
+        }
+        .login-box {
+            background: var(--surface-color);
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            transition: 0.3s;
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header i {
+            font-size: 70px;
+            color: var(--primary-color);
+            text-shadow: 0 5px 15px rgba(33,150,243,0.3);
+        }
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-top: 15px;
+        }
+        .exam-info {
+            background: rgba(33,150,243,0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            border: 1px solid var(--primary-color);
+        }
+        .exam-info i {
+            font-size: 40px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        .exam-info h2 {
+            font-size: 22px;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        .exam-info p {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        .input-group i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 18px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 45px 14px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 30px;
+            font-family: var(--font-family);
+            font-size: 16px;
+            transition: 0.2s;
+            background: var(--surface-color);
+            color: var(--text-color);
+        }
+        .input-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(33,150,243,0.1);
+        }
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-family: var(--font-family);
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 15px rgba(33,150,243,0.3);
+        }
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(33,150,243,0.4);
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: white;
+            font-size: 16px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        .footer i {
+            color: #ffeb3b;
+        }
+        .loading-state, .error-state, .success-state {
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(33,150,243,0.2);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .error-state i {
+            font-size: 48px;
+            color: var(--error-color);
+            margin-bottom: 15px;
+        }
+        .language-selector {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+        .language-selector select {
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: none;
+            background: var(--surface-color);
+            font-family: var(--font-family);
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        .note {
+            background: rgba(255, 152, 0, 0.1);
+            border: 1px solid var(--warning-color);
+            color: var(--warning-color);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <i class="fas fa-file-alt"></i>
+                <h1 data-i18n="exam_access">الدخول إلى الاختبار</h1>
+            </div>
+
+            <!-- حالة التحميل -->
+            <div id="loading-state" class="loading-state">
+                <div class="spinner"></div>
+                <p data-i18n="loading">جاري التحقق من الرابط...</p>
+            </div>
+
+            <!-- حالة الخطأ -->
+            <div id="error-state" class="error-state" style="display:none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p id="error-message" style="margin: 20px 0; font-size: 16px;"></p>
+                <button class="login-btn" onclick="goHome()" data-i18n="back_home">العودة للرئيسية</button>
+            </div>
+
+            <!-- حالة النجاح (نموذج الدخول) -->
+            <div id="success-state" class="success-state" style="display:none;">
+                <!-- معلومات الاختبار -->
+                <div class="exam-info">
+                    <i class="fas fa-file-alt"></i>
+                    <h2 id="exam-title-display"></h2>
+                    <p id="exam-duration-display"></p>
+                </div>
+
+                <!-- ملاحظة: تسجيل الدخول مطلوب -->
+                <div class="note">
+                    <i class="fas fa-info-circle"></i>
+                    يرجى إدخال بياناتك لتسجيل الدخول والبدء في الاختبار. سيتم التحقق من بصمة جهازك لمنع الدخول من أجهزة أخرى.
+                </div>
+
+                <form onsubmit="handleAccessLogin(event)">
+                    <input type="hidden" name="csrf_token" value="">
+                    <div class="input-group">
+                        <i class="fas fa-user"></i>
+                        <input type="text" id="student-name" data-i18n-placeholder="name" placeholder="الاسم الكامل" required>
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-phone"></i>
+                        <input type="tel" id="student-phone" data-i18n-placeholder="phone" placeholder="رقم الهاتف" required>
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="student-code" data-i18n-placeholder="code" placeholder="الرقم السري" required>
+                    </div>
+                    <button type="submit" class="login-btn" data-i18n="enter_exam">دخول إلى الاختبار</button>
+                </form>
+            </div>
+
+            <!-- تذييل حقوق النشر -->
+            <div class="footer">
+                <i class="fas fa-copyright"></i> جميع الحقوق محفوظة للأستاذة / صلاح حسان
+            </div>
+        </div>
+    </div>
+
+    <!-- محدد اللغة -->
+    <div class="language-selector">
+        <select id="language-selector">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div id="notification-container"></div>
+
+    <script src="../js/security.js"></script>
+    <script src="../js/database.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/exam.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script src="../js/admin.js"></script>
+    <script src="../js/performance.js"></script>
+    <script src="../js/analytics.js"></script>
+    <script src="../js/i18n.js"></script>
+    <script src="../js/notifications.js"></script>
+    <script src="../js/roles.js"></script>
+    <script src="../js/certificates.js"></script>
+    <script src="../js/adaptive.js"></script>
+    <script src="../js/groups.js"></script>
+    <script src="../js/peerReview.js"></script>
+    <script src="../js/oralExam.js"></script>
+    <script src="../js/resources.js"></script>
+    <script src="../js/smartNotifications.js"></script>
+    <script src="../js/autoBackup.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/seed.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        // متغيرات عامة
+        let examId = null;
+        let examToken = null;
+        let examData = null;
+
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = security.getCSRFToken();
+            document.querySelectorAll('input[name="csrf_token"]').forEach(input => input.value = token);
+
+            // الحصول على التوكن من الرابط
+            const urlParams = new URLSearchParams(window.location.search);
+            const tokenParam = urlParams.get('token');
+
+            if (!tokenParam) {
+                showError(i18n.translate('invalid_link') || 'رابط غير صالح');
+                return;
+            }
+
+            // التحقق من صحة التوكن
+            const result = await examSystem.validateExamToken(tokenParam);
+            if (result.valid) {
+                examId = result.examId;
+                examToken = tokenParam;
+                examData = result;
+
+                // عرض معلومات الاختبار
+                document.getElementById('exam-title-display').textContent = result.examTitle;
+                document.getElementById('exam-duration-display').innerHTML = 
+                    `<i class="fas fa-clock"></i> ${result.examDuration} دقيقة`;
+
+                // إخفاء التحميل وإظهار نموذج الدخول
+                document.getElementById('loading-state').style.display = 'none';
+                document.getElementById('success-state').style.display = 'block';
+            } else {
+                showError(result.reason || i18n.translate('invalid_link'));
+            }
+        });
+
+        // عرض رسالة خطأ
+        function showError(message) {
+            document.getElementById('loading-state').style.display = 'none';
+            document.getElementById('error-state').style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+
+        // معالجة تسجيل الدخول عبر الرابط
+        async function handleAccessLogin(e) {
+            e.preventDefault();
+
+            const credentials = {
+                name: document.getElementById('student-name').value.trim(),
+                phone: document.getElementById('student-phone').value.trim(),
+                code: document.getElementById('student-code').value.trim()
+            };
+
+            // محاولة تسجيل الدخول كطالب
+            const loginResult = await auth.login('student', credentials);
+            if (loginResult.success) {
+                // التحقق من بصمة الجهاز (لمنع الدخول من هاتف آخر)
+                const deviceValid = await auth.validateDeviceForUser(auth.currentUser.id);
+                if (!deviceValid) {
+                    alert('لا يمكن تسجيل الدخول من هذا الجهاز. الجهاز غير معروف.');
+                    await auth.logout();
+                    return;
+                }
+
+                // تسجيل استخدام الرابط
+                await examSystem.registerTokenUsage(examToken, auth.currentUser.id);
+
+                // التحقق من عدد المحاولات المسموح بها
+                const exam = await db.get('exams', examId);
+                const results = await db.getByIndex('results', 'studentId', auth.currentUser.id);
+                const attempts = results.filter(r => r.examId === examId && r.completed).length;
+                if (attempts >= (exam.maxAttempts || 1)) {
+                    alert(`لقد استنفذت عدد المحاولات المسموح به (${exam.maxAttempts})`);
+                    await auth.logout();
+                    return;
+                }
+
+                // التحقق من عدم وجود اختبار قيد التنفيذ لهذا الطالب
+                const inProgress = results.find(r => r.examId === examId && !r.completed);
+                if (inProgress) {
+                    // يوجد اختبار غير مكتمل، يمكن استكماله
+                    if (confirm('يوجد اختبار غير مكتمل سابقاً. هل تريد استكماله؟')) {
+                        window.location.href = `exam.html?exam=${examId}`;
+                        return;
+                    } else {
+                        // يمكن اختيار بدء جديد أو إلغاء
+                        // هنا سنقوم بإنهاء الجلسة غير المكتملة والبدء من جديد
+                        await db.delete('results', inProgress.id);
+                    }
+                }
+
+                // التوجيه إلى صفحة الاختبار
+                window.location.href = `exam.html?exam=${examId}`;
+            } else {
+                alert(loginResult.error || i18n.translate('login_failed'));
+            }
+        }
+
+        // العودة للصفحة الرئيسية
+        function goHome() {
+            window.location.href = '../index.html';
+        }
+
+        // تصدير الدوال للنطاق العام
+        window.handleAccessLogin = handleAccessLogin;
+        window.goHome = goHome;
+    </script>
+</body>
+</html>
